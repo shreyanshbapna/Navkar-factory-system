@@ -1,8 +1,18 @@
 // use prisma-8
 enum Role {
+  USER
+  EMPLOYEE
+  OWNER
   LABOUR
   SHOPKEEPER
   ADMIN
+}
+
+enum MethodType {
+  CASH
+  UPI
+  CARD
+  CHEQUE
 }
 
 enum OrderStatus {
@@ -19,6 +29,7 @@ model User {
   phone         String?        @unique
   address       String?
   email         String?        @unique
+  password      String?
   role          Role
   dueAmount     Int            @default(0)
   orders        Order[]
@@ -32,7 +43,7 @@ model Payment {
   id        Int      @id @default(autoincrement())
   userId    Int
   amount    Int
-  method    String?  // cash, UPI, etc.
+  method    MethodType  // cash, UPI, etc.
   note      String?
   paidAt    DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
@@ -41,6 +52,10 @@ model Payment {
 model Product {
   id            Int            @id @default(autoincrement())
   name          String
+  category      String?
+  price         Int?           @default(0)
+  description   String?
+  imageUrl      String?
   quantity      Int            @default(0)
   orderItems    OrderItem[]
   labourCharges LabourCharge[]
@@ -49,14 +64,16 @@ model Product {
 }
 
 model Order {
-  id          Int         @id @default(autoincrement())
-  userId      Int
-  status      OrderStatus @default(PENDING)
-  totalAmount Int
-  user        User        @relation(fields: [userId], references: [id])
-  items       OrderItem[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @onCreate(now()) @onUpdate(now())
+  id              Int         @id @default(autoincrement())
+  userId          Int
+  status          OrderStatus @default(PENDING)
+  totalAmount     Int
+  shippingAddress String?
+  paymentMethod   String?
+  user            User        @relation(fields: [userId], references: [id])
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @onCreate(now()) @onUpdate(now())
 }
 
 model OrderItem {

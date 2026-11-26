@@ -1,47 +1,301 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
+import { requireAuth } from "../../../src/lib/auth";
+import { withDbRetry } from "../../../src/lib/dbRetry";
 
-// Create product
+// GET /api/product - Get all products with search & category filters (Public)
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const search = searchParams.get("search")?.trim().toLowerCase();
+    const categoryParam = searchParams.get("category")?.trim();
+
+    let products = await withDbRetry(async () =>
+      await db.orm.public.Product
+        .include("orderItems")
+        .include("labourCharges")
+        .orderBy((p) => p.name.asc())
+        .all()
+    );
+
+    if (categoryParam && categoryParam !== "ALL") {
+      products = products.filter(
+        (p) => p.category?.toLowerCase() === categoryParam.toLowerCase()
+      );
+    }
+
+    if (search) {
+      products = products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(search) ||
+          (p.category && p.category.toLowerCase().includes(search)) ||
+          (p.description && p.description.toLowerCase().includes(search))
+      );
+    }
+
+    const formatted = products.map((p) => {
+      const isRaw =
+        (p.category || "").toUpperCase() === "RAW_MATERIAL" ||
+        (p.category || "").toLowerCase() === "raw material" ||
+        (p.category || "").toLowerCase().includes("raw");
+      return {
+        id: p.id,
+        name: p.name,
+        category: p.category || (isRaw ? "Raw Material" : "Furniture"),
+        productType: isRaw ? ("RAW_MATERIAL" as const) : ("FURNITURE" as const),
+        price: p.price ?? 0,
+        description: p.description || null,
+        imageUrl: p.imageUrl || null,
+        quantity: p.quantity,
+        isLowStock: p.quantity <= 10,
+        isOutOfStock: p.quantity <= 0,
+        orderItemsCount: p.orderItems.length,
+        labourChargesCount: p.labourCharges.length,
+        createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
+      };
+    });
+
+    return NextResponse.json({
+      message: "Products retrieved successfully",
+      data: formatted,
+    });
+  } catch (error) {
+    console.error("Get products error:", error);
+    return NextResponse.json(
+      { message: "Failed to retrieve products" },
+      { status: 500 }
+    );
+  }
+}
+
+// POST /api/product - Create a new furniture product (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function POST(req: NextRequest) {
+  try {
+    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    if (auth.error) return auth.error;
+
     const body = await req.json();
-    const { name, quantity }: { name: string, quantity: number } = body;
+    const { name, category, productType, price, description, imageUrl, quantity } = body as {
+      name?: string;
+      category?: string;
+      productType?: "FURNITURE" | "RAW_MATERIAL";
+      price?: number;
+      description?: string;
+      imageUrl?: string;
+      quantity?: number;
+    };
+
+    if (!name || typeof name !== "string" || name.trim().length === 0) {
+      return NextResponse.json(
+        { message: "A valid product name is required" },
+        { status: 400 }
+      );
+    }
+
+    const initialQuantity =
+      typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0
+        ? quantity
+        : 0;
+
+    const initialPrice =
+      typeof price === "number" && price >= 0 ? Math.round(price) : 0;
+
+    const finalCategory =
+      productType === "RAW_MATERIAL"
+        ? category?.trim() || "Raw Material"
+        : category?.trim() || "Furniture";
 
     const result = await db.orm.public.Product.create({
-        name,
-        quantity
+      name: name.trim(),
+      category: finalCategory,
+      price: initialPrice,
+      description: description?.trim() || null,
+      imageUrl: imageUrl?.trim() || null,
+      quantity: initialQuantity,
     });
 
-    return NextResponse.json({ message: "Product data received successfully", data: result });
+    return NextResponse.json(
+      { message: "Product created successfully", data: result },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Create product error:", error);
+    return NextResponse.json(
+      { message: "Failed to create product" },
+      { status: 500 }
+    );
+  }
 }
 
-
-// get all the products
-export async function GET(req: NextRequest) {
-    const products = await db.orm.public.Product.all();
-    return NextResponse.json({ message: "Products retrieved successfully", data: products });
-}
-
-// update the quantity of the product
+// PUT /api/product - Update product details or adjust inventory stock (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function PUT(req: NextRequest) {
+  try {
+    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    if (auth.error) return auth.error;
+
     const body = await req.json();
-    const { id, quantity }: { id: number, quantity: number } = body;
-    const result = await db.orm.public.Product.where({
-        id
-    }).update({
-        quantity    
+    const { id, name, category, price, description, imageUrl, quantity, adjustStock } = body as {
+      id?: number;
+      name?: string;
+      category?: string;
+      price?: number;
+      description?: string;
+      imageUrl?: string;
+      quantity?: number;
+      adjustStock?: number;
+    };
+
+    if (!id || !Number.isInteger(id) || id <= 0) {
+      return NextResponse.json(
+        { message: "Valid product id is required" },
+        { status: 400 }
+      );
+    }
+
+    const existing = await db.orm.public.Product.where({ id }).first();
+    if (!existing) {
+      return NextResponse.json(
+        { message: "Product not found" },
+        { status: 404 }
+      );
+    }
+
+    const updatePayload: {
+      name?: string;
+      category?: string | null;
+      price?: number | null;
+      description?: string | null;
+      imageUrl?: string | null;
+      quantity?: number;
+    } = {};
+
+    if (name !== undefined) {
+      if (typeof name !== "string" || name.trim().length === 0) {
+        return NextResponse.json(
+          { message: "Product name cannot be empty" },
+          { status: 400 }
+        );
+      }
+      updatePayload.name = name.trim();
+    }
+
+    if (category !== undefined) {
+      updatePayload.category = category?.trim() || null;
+    }
+
+    if (price !== undefined) {
+      updatePayload.price = typeof price === "number" && price >= 0 ? Math.round(price) : 0;
+    }
+
+    if (description !== undefined) {
+      updatePayload.description = description?.trim() || null;
+    }
+
+    if (imageUrl !== undefined) {
+      updatePayload.imageUrl = imageUrl?.trim() || null;
+    }
+
+    if (adjustStock !== undefined && Number.isInteger(adjustStock)) {
+      const isRawMaterial =
+        (existing.category || "").toUpperCase() === "RAW_MATERIAL" ||
+        (existing.category || "").toLowerCase() === "raw material" ||
+        (existing.category || "").toLowerCase().includes("raw");
+
+      if (!isRawMaterial && adjustStock < 0) {
+        return NextResponse.json(
+          {
+            message:
+              "Furniture product stock cannot be subtracted manually; deduction occurs automatically through customer orders.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const newStock = existing.quantity + adjustStock;
+      if (newStock < 0) {
+        return NextResponse.json(
+          { message: `Cannot reduce stock below 0. Current stock: ${existing.quantity}` },
+          { status: 400 }
+        );
+      }
+      updatePayload.quantity = newStock;
+    } else if (quantity !== undefined) {
+      if (!Number.isInteger(quantity) || quantity < 0) {
+        return NextResponse.json(
+          { message: "Quantity must be a non-negative integer" },
+          { status: 400 }
+        );
+      }
+      updatePayload.quantity = quantity;
+    }
+
+    const updated = await db.orm.public.Product.where({ id }).update(updatePayload);
+
+    return NextResponse.json({
+      message: "Product updated successfully",
+      data: updated,
     });
-    
-    return NextResponse.json({ message: "Product quantity updated successfully", data: result });
+  } catch (error) {
+    console.error("Update product error:", error);
+    return NextResponse.json(
+      { message: "Failed to update product" },
+      { status: 500 }
+    );
+  }
 }
 
-// delete the product
+// DELETE /api/product - Delete a product (RBAC: OWNER, ADMIN only)
 export async function DELETE(req: NextRequest) {
-    const body = await req.json();
-    const { id }: { id: number } = body;
-    const result = await db.orm.public.Product.where({ id }).delete();
-    return NextResponse.json({ message: "Product deleted successfully", data: result });
+  try {
+    const auth = await requireAuth(req, ["OWNER", "ADMIN"]);
+    if (auth.error) return auth.error;
+
+    const body = await req.json().catch(() => ({}));
+    const { searchParams } = new URL(req.url);
+    const idParam = searchParams.get("id");
+    const id = Number(body.id || idParam);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json(
+        { message: "Valid product ID is required" },
+        { status: 400 }
+      );
+    }
+
+    const product = await db.orm.public.Product
+      .where({ id })
+      .include("orderItems")
+      .include("labourCharges")
+      .first();
+
+    if (!product) {
+      return NextResponse.json(
+        { message: "Product not found" },
+        { status: 404 }
+      );
+    }
+
+    if (product.orderItems.length > 0 || product.labourCharges.length > 0) {
+      return NextResponse.json(
+        {
+          message:
+            "Cannot delete product with existing orders or labour charges. Consider setting its stock to 0 instead.",
+        },
+        { status: 400 }
+      );
+    }
+
+    await db.orm.public.Product.where({ id }).delete();
+
+    return NextResponse.json({
+      message: "Product deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete product error:", error);
+    return NextResponse.json(
+      { message: "Failed to delete product" },
+      { status: 500 }
+    );
+  }
 }
-
-
-
-

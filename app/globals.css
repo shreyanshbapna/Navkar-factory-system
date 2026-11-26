@@ -1,26 +1,170 @@
 @import "tailwindcss";
 
+@source "../src";
+@source "../app";
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas-bg: #0A0B0E;
+  --surface-card: #111319;
+  --surface-card-hover: #161922;
+  --surface-input: #181B24;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.15);
+  --primary-accent: #5E6AD2;
+  --primary-accent-hover: #6E7AE2;
+  --accent-glow: rgba(94, 106, 210, 0.15);
+
+  --text-heading: #F3F4F6;
+  --text-body: #9CA3AF;
+  --text-muted: #6B7280;
+  --link-text: #7C86E0;
+
+  --status-success: #22C55E;
+  --status-warning: #F59E0B;
+  --status-error: #EF4444;
+
+  --background: #0A0B0E;
+  --foreground: #F3F4F6;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html, body {
+  background-color: #0A0B0E;
+  color: #F3F4F6;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+  min-height: 100vh;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Guard against unstyled SVG flash */
+svg {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+}
+
+/* Tabular numbers for all stats, percentages, and financial figures */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom dark scrollbar matching Better Stack */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0A0B0E;
+}
+::-webkit-scrollbar-thumb {
+  background: #181B24;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #232734;
+}
+
+/* Primary Button Styling */
+.bs-btn-primary {
+  background-color: #5E6AD2;
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 20px -2px rgba(94, 106, 210, 0.25);
+  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bs-btn-primary:hover {
+  background-color: #6E7AE2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 24px 0px rgba(94, 106, 210, 0.4);
+  transform: translateY(-1px);
+}
+.bs-btn-primary:active {
+  transform: translateY(0);
+}
+
+/* Secondary Button Styling */
+.bs-btn-secondary {
+  background-color: #181B24;
+  color: #F3F4F6;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bs-btn-secondary:hover {
+  background-color: #202430;
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+}
+
+/* Card Surface Styling */
+.bs-card-surface {
+  background-color: #111319;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bs-card-surface:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: #161922;
+}
+
+/* Input Fields */
+.bs-input {
+  background-color: #181B24;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F3F4F6;
+  border-radius: 8px;
+  transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bs-input:focus {
+  border-color: #5E6AD2;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(94, 106, 210, 0.25);
+}
+.bs-input::placeholder {
+  color: #6B7280;
+}
+
+/* Print Styles for Invoices */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #printable-invoice,
+  #printable-invoice * {
+    visibility: visible !important;
+  }
+
+  #printable-invoice {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 16px 20px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
 }

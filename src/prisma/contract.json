@@ -33,6 +33,27 @@
     "namespaces": {
       "public": {
         "enum": {
+          "MethodType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "CASH",
+                "value": "CASH"
+              },
+              {
+                "name": "UPI",
+                "value": "UPI"
+              },
+              {
+                "name": "CARD",
+                "value": "CARD"
+              },
+              {
+                "name": "CHEQUE",
+                "value": "CHEQUE"
+              }
+            ]
+          },
           "OrderStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -61,6 +82,18 @@
           "Role": {
             "codecId": "pg/text@1",
             "members": [
+              {
+                "name": "USER",
+                "value": "USER"
+              },
+              {
+                "name": "EMPLOYEE",
+                "value": "EMPLOYEE"
+              },
+              {
+                "name": "OWNER",
+                "value": "OWNER"
+              },
               {
                 "name": "LABOUR",
                 "value": "LABOUR"
@@ -187,6 +220,20 @@
                   "kind": "scalar"
                 }
               },
+              "paymentMethod": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "shippingAddress": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "status": {
                 "nullable": false,
                 "type": {
@@ -262,6 +309,12 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "paymentMethod": {
+                  "column": "paymentMethod"
+                },
+                "shippingAddress": {
+                  "column": "shippingAddress"
                 },
                 "status": {
                   "column": "status"
@@ -391,10 +444,16 @@
                 }
               },
               "method": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "MethodType",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "note": {
@@ -464,10 +523,24 @@
           },
           "Product": {
             "fields": {
+              "category": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "description": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -478,10 +551,24 @@
                   "kind": "scalar"
                 }
               },
+              "imageUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "price": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -534,14 +621,26 @@
             },
             "storage": {
               "fields": {
+                "category": {
+                  "column": "category"
+                },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "description": {
+                  "column": "description"
                 },
                 "id": {
                   "column": "id"
                 },
+                "imageUrl": {
+                  "column": "imageUrl"
+                },
                 "name": {
                   "column": "name"
+                },
+                "price": {
+                  "column": "price"
                 },
                 "quantity": {
                   "column": "quantity"
@@ -593,6 +692,13 @@
               },
               "name": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "password": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -692,6 +798,9 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "password": {
+                  "column": "password"
                 },
                 "phone": {
                   "column": "phone"
@@ -843,6 +952,16 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "paymentMethod": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "shippingAddress": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "status": {
                   "codecId": "pg/text@1",
@@ -1012,6 +1131,13 @@
               "uniques": []
             },
             "Payment": {
+              "checks": [
+                {
+                  "expression": "\"method\" IN ('CASH', 'UPI', 'CARD', 'CHEQUE')",
+                  "name": "Payment_method_check_908eee12",
+                  "prefix": "Payment_method_check"
+                }
+              ],
               "columns": {
                 "amount": {
                   "codecId": "pg/int4@1",
@@ -1030,7 +1156,13 @@
                 "method": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": true
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "MethodType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "note": {
                   "codecId": "pg/text@1",
@@ -1092,6 +1224,11 @@
             },
             "Product": {
               "columns": {
+                "category": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
@@ -1100,6 +1237,11 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/int4@1",
@@ -1110,10 +1252,24 @@
                   },
                   "nullable": false
                 },
+                "imageUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "price": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": true
                 },
                 "quantity": {
                   "codecId": "pg/int4@1",
@@ -1142,8 +1298,8 @@
             "User": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('LABOUR', 'SHOPKEEPER', 'ADMIN')",
-                  "name": "User_role_check_46daccb2",
+                  "expression": "\"role\" IN ('USER', 'EMPLOYEE', 'OWNER', 'LABOUR', 'SHOPKEEPER', 'ADMIN')",
+                  "name": "User_role_check_c7439612",
                   "prefix": "User_role_check"
                 }
               ],
@@ -1190,6 +1346,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "password": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1234,6 +1395,15 @@
             }
           },
           "valueSet": {
+            "MethodType": {
+              "kind": "valueSet",
+              "values": [
+                "CASH",
+                "UPI",
+                "CARD",
+                "CHEQUE"
+              ]
+            },
             "OrderStatus": {
               "kind": "valueSet",
               "values": [
@@ -1247,6 +1417,9 @@
             "Role": {
               "kind": "valueSet",
               "values": [
+                "USER",
+                "EMPLOYEE",
+                "OWNER",
                 "LABOUR",
                 "SHOPKEEPER",
                 "ADMIN"
@@ -1258,7 +1431,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "552498786822adc9ea6a74ec1a6b1427cb853649464ceb066487c013fdee7e1b"
+    "storageHash": "2959d2d6bbf406b3531d2a282c791cfbd81bcff3d555889df64f83c55b950d5b"
   },
   "execution": {
     "executionHash": "91ff78ae99b08024aea2330101ca2ede817843423284eef6b8464b446421e521",
