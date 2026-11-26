@@ -237,8 +237,6 @@ export default function Home() {
     addToast("Signed out.", "info");
   };
 
-  const userRole = currentUser?.role || "OWNER";
-
   const navItems: Array<{
     id: ActiveTab;
     label: string;
@@ -484,10 +482,10 @@ export default function Home() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen print:hidden">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen md:h-dvh md:overflow-hidden print:hidden">
         <main
           id="main-content"
-          className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+          className="flex-1 min-h-0 w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col overflow-y-auto"
         >
           {activeTab === "analysis" && <OrderAnalysisBoard />}
 
@@ -563,22 +561,6 @@ export default function Home() {
             />
           )}
         </main>
-
-        <footer className="border-t border-[#2B2F38] bg-[#16181C] py-4 mt-auto">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#8D8A82] gap-2">
-            <p>&copy; 2026 Navkar Furniture Factory</p>
-            <div className="flex items-center gap-4 shrink-0">
-              <span className="whitespace-nowrap">
-                Account: <strong className="text-[#F3F2EE] font-semibold">{userRole}</strong>
-              </span>
-              <span className="text-[#4B505E]" aria-hidden="true">&bull;</span>
-              <span className="text-[#52B79B] font-medium flex items-center gap-1.5 whitespace-nowrap">
-                <span className="w-2 h-2 rounded-full bg-[#2B6E5C] shrink-0" aria-hidden="true" />
-                <span>Database Connected</span>
-              </span>
-            </div>
-          </div>
-        </footer>
       </div>
 
       {/* Modals */}
@@ -671,7 +653,7 @@ export default function Home() {
       />
 
       <InvoiceModal
-        order={invoiceOrder}
+        order={orders.find((o) => o.id === invoiceOrder?.id) || invoiceOrder}
         onClose={() => setInvoiceOrder(null)}
         onStatusUpdated={(msg) => {
           addToast(msg, "success");

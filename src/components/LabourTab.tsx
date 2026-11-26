@@ -239,9 +239,9 @@ export function LabourTab({
   const activeWorkerObj = labourWorkers.find((w) => w.id === selectedRateWorkerId);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
             Labour Operations
@@ -273,7 +273,7 @@ export function LabourTab({
       </div>
 
       {/* Sub-view Tabs */}
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Labour views">
+      <div className="flex flex-wrap items-center gap-2 shrink-0" role="tablist" aria-label="Labour views">
         <button
           type="button"
           role="tab"
@@ -308,8 +308,8 @@ export function LabourTab({
 
       {/* Sub-view 1: Daily Production Logs */}
       {activeSubView === "LOGS" && (
-        <div className="surface-card overflow-hidden">
-          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="surface-card overflow-hidden flex flex-col min-h-0">
+          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
               <label htmlFor={workerSelectId} className="sr-only">
                 Filter by craftsman
@@ -365,7 +365,7 @@ export function LabourTab({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
@@ -417,7 +417,7 @@ export function LabourTab({
 
       {/* Sub-view 2: Worker-Specific Price Rates */}
       {activeSubView === "RATES" && (
-        <div>
+        <div className="md:flex-1 md:min-h-0 flex flex-col">
           {selectedRateWorkerId === null ? (
             <div className="surface-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#2B2F38] pb-3">
@@ -453,8 +453,8 @@ export function LabourTab({
               </div>
             </div>
           ) : (
-            <div className="surface-card p-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#2B2F38] pb-4">
+            <div className="surface-card p-6 space-y-5 flex flex-col min-h-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#2B2F38] pb-4 shrink-0">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -478,11 +478,12 @@ export function LabourTab({
                 </button>
               </div>
 
-              <div className="border border-[#2B2F38] rounded-xl overflow-hidden">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
-                      <th className="py-3 px-4">Product Name</th>
+              <div className="border border-[#2B2F38] rounded-xl overflow-hidden flex flex-col min-h-0">
+                <div className="table-scroll">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+                        <th className="py-3 px-4">Product Name</th>
                       <th className="py-3 px-4 text-right">Piece Rate</th>
                     </tr>
                   </thead>
@@ -564,7 +565,8 @@ export function LabourTab({
                       );
                     })}
                   </tbody>
-                </table>
+                  </table>
+                </div>
               </div>
             </div>
           )}

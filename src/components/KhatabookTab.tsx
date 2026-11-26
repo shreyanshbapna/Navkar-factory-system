@@ -88,9 +88,9 @@ export function KhatabookTab({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
             Khatabook &amp; Cashflow
@@ -111,7 +111,7 @@ export function KhatabookTab({
       </div>
 
       {/* Receivable / Payable Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 shrink-0">
         <div className="surface-card p-5 border-l-4 border-l-[#1E3A34]">
           <span className="text-xs font-medium text-[#8D8A82]">
             Receivable from Customers
@@ -138,7 +138,7 @@ export function KhatabookTab({
       </div>
 
       {/* Sub-view Switcher */}
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Khatabook sections">
+      <div className="flex flex-wrap items-center gap-2 shrink-0" role="tablist" aria-label="Khatabook sections">
         <button
           type="button"
           role="tab"
@@ -172,8 +172,8 @@ export function KhatabookTab({
 
       {/* Sub-view 1: Party Accounts */}
       {activeSubTab === "parties" && (
-        <div className="surface-card overflow-hidden">
-          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="surface-card overflow-hidden flex flex-col min-h-0 md:min-h-[260px]">
+          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter parties">
               {[
                 { id: "ALL", label: `All (${users.length})` },
@@ -213,7 +213,7 @@ export function KhatabookTab({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
@@ -313,8 +313,8 @@ export function KhatabookTab({
 
       {/* Sub-view 2: Transactions Log */}
       {activeSubTab === "transactions" && (
-        <div className="surface-card overflow-hidden">
-          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="surface-card overflow-hidden flex flex-col min-h-0 md:min-h-[260px]">
+          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter payments by method">
               {["ALL", "UPI", "CASH", "CARD", "CHEQUE"].map((m) => (
                 <button
@@ -350,7 +350,7 @@ export function KhatabookTab({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">

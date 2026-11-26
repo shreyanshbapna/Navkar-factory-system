@@ -103,9 +103,9 @@ export function ProductsTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
             Products &amp; Stock
@@ -126,7 +126,7 @@ export function ProductsTab({
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filter inventory by type">
           <button
             type="button"
@@ -184,8 +184,9 @@ export function ProductsTab({
       </div>
 
       {/* Inventory Table */}
-      <div className="surface-card overflow-hidden">
-        <table className="w-full text-left text-xs border-collapse">
+      <div className="surface-card overflow-hidden flex flex-col min-h-0">
+        <div className="table-scroll">
+          <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
               <th className="py-3 px-5">Item</th>
@@ -267,7 +268,8 @@ export function ProductsTab({
               </tr>
             )}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       {/* Stock Adjustment Modal */}

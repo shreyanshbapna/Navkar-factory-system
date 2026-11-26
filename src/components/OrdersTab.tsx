@@ -66,9 +66,9 @@ export function OrdersTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
             Orders
@@ -89,7 +89,7 @@ export function OrdersTab({
       </div>
 
       {/* Filters & Search */}
-      <div className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter orders by status">
           {statusOptions.map((opt) => (
             <button
@@ -202,8 +202,8 @@ export function OrdersTab({
       </div>
 
       {/* Desktop Table (lg+) */}
-      <div className="hidden lg:block surface-card overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="hidden lg:flex flex-col min-h-0 surface-card overflow-hidden">
+        <div className="table-scroll">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">

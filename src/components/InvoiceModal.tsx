@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useId } from "react";
-import { Order, OrderStatus } from "../types";
+import { Order, OrderStatus, PaymentMethod } from "../types";
 import { parseOrderPayment } from "../lib/orderUtils";
 import { PrinterIcon, TrashIcon } from "./icons";
 import { ModalShell } from "./ModalShell";
@@ -26,7 +26,14 @@ export function InvoiceModal({
 }) {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [isEditingDue, setIsEditingDue] = useState(false);
+  const [dueInput, setDueInput] = useState<string>("");
+  const [dueMethod, setDueMethod] = useState<PaymentMethod>("UPI");
+  const [savingDue, setSavingDue] = useState(false);
+  const [dueError, setDueError] = useState<string | null>(null);
   const statusSelectId = useId();
+  const dueInputId = useId();
+  const dueMethodId = useId();
 
   if (!order) return null;
 
@@ -99,6 +106,58 @@ export function InvoiceModal({
     typeof order.paidAmount === "number" ? order.paidAmount : fin.paidAmount;
   const customerOverallDue = order.user?.dueAmount ?? 0;
   const paymentMethodLabel = fin.method;
+
+  const parsedDueInput =
+    dueInput === "" ? NaN : Math.max(0, Math.min(Math.round(Number(dueInput)), orderTotal));
+  const previewDueDelta = Number.isFinite(parsedDueInput) ? parsedDueInput - orderDue : 0;
+  const previewUserDue = Math.max(0, customerOverallDue + previewDueDelta);
+
+  const handleOpenDueEditor = () => {
+    setDueError(null);
+    setDueInput(String(orderDue));
+    const upper = (paymentMethodLabel || "UPI").toUpperCase();
+    const validMethods: PaymentMethod[] = ["UPI", "CASH", "CARD", "CHEQUE"];
+    setDueMethod(validMethods.includes(upper as PaymentMethod) ? (upper as PaymentMethod) : "UPI");
+    setIsEditingDue(true);
+  };
+
+  const handleSaveDue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDueError(null);
+
+    const raw = Number(dueInput);
+    if (dueInput === "" || !Number.isFinite(raw) || raw < 0 || raw > orderTotal) {
+      setDueError(`Enter a due amount between ₹0 and ${formatInr(orderTotal)}.`);
+      return;
+    }
+
+    const nextDue = Math.round(raw);
+    try {
+      setSavingDue(true);
+      const res = await fetch(`/api/order/${order.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dueAmount: nextDue,
+          paymentMethod: dueMethod,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || "Failed to update due amount");
+      setIsEditingDue(false);
+      if (onStatusUpdated) {
+        onStatusUpdated(
+          `Order #${order.id} due updated to ${formatInr(nextDue)} and synced to ${
+            order.user?.name || "customer"
+          }'s balance.`
+        );
+      }
+    } catch (err: unknown) {
+      setDueError(err instanceof Error ? err.message : "Failed to update due amount");
+    } finally {
+      setSavingDue(false);
+    }
+  };
 
   return (
     <ModalShell
@@ -299,9 +358,122 @@ export function InvoiceModal({
           </div>
         </div>
 
+        {/* Update Order Due & Sync Customer Amount */}
+        {order.status !== "CANCELLED" && isEditingDue && (
+          <form
+            onSubmit={handleSaveDue}
+            className="p-4 rounded-xl bg-[#1E2127] border border-[#2B2F38] space-y-3 no-print"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#F3F2EE]">
+                Update Order Due Amount
+              </span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setDueInput("0")}
+                  className="btn-secondary px-2 py-1 text-[11px] font-medium cursor-pointer"
+                >
+                  Mark Settled (₹0)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDueInput(String(orderTotal))}
+                  className="btn-secondary px-2 py-1 text-[11px] font-medium cursor-pointer"
+                >
+                  Full Credit ({formatInr(orderTotal)})
+                </button>
+              </div>
+            </div>
+
+            {dueError && (
+              <p role="alert" className="text-xs text-[#F87171]">
+                {dueError}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor={dueInputId}
+                  className="block text-[11px] font-medium text-[#B8B5AD] mb-1"
+                >
+                  New Remaining Due (₹)
+                </label>
+                <input
+                  id={dueInputId}
+                  type="number"
+                  min="0"
+                  max={orderTotal}
+                  value={dueInput}
+                  onChange={(e) => setDueInput(e.target.value)}
+                  className="field-input w-full px-3 py-2 text-xs font-semibold tabular-nums"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor={dueMethodId}
+                  className="block text-[11px] font-medium text-[#B8B5AD] mb-1"
+                >
+                  Payment Mode
+                </label>
+                <select
+                  id={dueMethodId}
+                  value={dueMethod}
+                  onChange={(e) => setDueMethod(e.target.value as PaymentMethod)}
+                  className="field-input w-full px-3 py-2 text-xs font-medium bg-[#16181C] text-[#F3F2EE]"
+                >
+                  <option value="UPI">UPI / QR</option>
+                  <option value="CASH">Cash</option>
+                  <option value="CARD">Card / POS</option>
+                  <option value="CHEQUE">Cheque / Bank</option>
+                </select>
+              </div>
+            </div>
+
+            {Number.isFinite(parsedDueInput) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 text-[#8D8A82]">
+                <span>
+                  Paid on Order:{" "}
+                  <strong className="text-[#52B79B] tabular-nums">
+                    {formatInr(orderTotal - parsedDueInput)}
+                  </strong>
+                </span>
+                <span>
+                  {order.user?.name || "Customer"} Total Khata Due:{" "}
+                  <strong className="text-[#F3F2EE] tabular-nums">
+                    {formatInr(previewUserDue)}
+                  </strong>
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditingDue(false);
+                  setDueError(null);
+                }}
+                className="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingDue}
+                className="btn-primary px-3.5 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
+              >
+                {savingDue ? "Saving…" : "Save Due"}
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* Management Actions */}
         <div className="pt-4 border-t border-[#2B2F38] flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto flex-wrap">
             <label
               htmlFor={statusSelectId}
               className="text-xs font-medium text-[#B8B5AD] whitespace-nowrap"
@@ -319,6 +491,16 @@ export function InvoiceModal({
               <option value="PENDING">PENDING</option>
               <option value="DELIVERED">DELIVERED</option>
             </select>
+
+            {order.status !== "CANCELLED" && !isEditingDue && (
+              <button
+                type="button"
+                onClick={handleOpenDueEditor}
+                className="btn-secondary px-3 py-1.5 text-xs font-medium cursor-pointer"
+              >
+                Update Due
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">

@@ -86,9 +86,9 @@ export function ContactsTab({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
             Contacts
@@ -109,7 +109,7 @@ export function ContactsTab({
       </div>
 
       {/* Filters & Search */}
-      <div className="surface-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="surface-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter contacts by role">
           {filterTabs.map((tab) => (
             <button
@@ -225,8 +225,8 @@ export function ContactsTab({
       </div>
 
       {/* Desktop Table (lg+) */}
-      <div className="hidden lg:block surface-card overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="hidden lg:flex flex-col min-h-0 surface-card overflow-hidden">
+        <div className="table-scroll">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
 import { requireAuth } from "../../../../src/lib/auth";
 import { parseOrderPayment } from "../../../../src/lib/orderUtils";
-import { OrderStatus } from "../../../../src/types";
+import { OrderStatus, PaymentMethod } from "../../../../src/types";
 
 type Context = {
   params: Promise<{ id: string }>;
@@ -69,7 +69,7 @@ export async function GET(_req: NextRequest, { params }: Context) {
   }
 }
 
-// PUT /api/order/[id] - Update order status (RBAC: EMPLOYEE, OWNER, ADMIN only)
+// PUT /api/order/[id] - Update order status and/or due amount (RBAC: EMPLOYEE, OWNER, ADMIN only)
 export async function PUT(req: NextRequest, { params }: Context) {
   try {
     const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
@@ -85,19 +85,40 @@ export async function PUT(req: NextRequest, { params }: Context) {
     }
 
     const body = await req.json();
-    const { status } = body as { status?: OrderStatus };
+    const { status, dueAmount, paymentMethod } = body as {
+      status?: OrderStatus;
+      dueAmount?: number;
+      paymentMethod?: string;
+    };
 
     const validStatuses: OrderStatus[] = [
       "PENDING",
       "DELIVERED",
     ];
 
-    if (!status || !validStatuses.includes(status)) {
+    if (status !== undefined && !validStatuses.includes(status)) {
       return NextResponse.json(
         {
           message:
             "Valid status is required ('PENDING', 'DELIVERED')",
         },
+        { status: 400 }
+      );
+    }
+
+    if (
+      dueAmount !== undefined &&
+      (typeof dueAmount !== "number" || !Number.isFinite(dueAmount) || dueAmount < 0)
+    ) {
+      return NextResponse.json(
+        { message: "dueAmount must be a valid non-negative number" },
+        { status: 400 }
+      );
+    }
+
+    if (status === undefined && dueAmount === undefined) {
+      return NextResponse.json(
+        { message: "Provide status or dueAmount to update" },
         { status: 400 }
       );
     }
@@ -113,14 +134,55 @@ export async function PUT(req: NextRequest, { params }: Context) {
         throw new Error("ORDER_NOT_FOUND");
       }
 
-      if (existing.status === status) {
-        return existing;
+      const oldFin = parseOrderPayment(existing.paymentMethod, existing.totalAmount);
+      const nextStatus = status ?? (existing.status as OrderStatus);
+      let nextPaymentMethodJson = existing.paymentMethod;
+      let userDueBalance = existing.user?.dueAmount ?? 0;
+
+      // Update order due & paid breakdown and keep user.dueAmount in sync
+      if (dueAmount !== undefined && existing.status !== "CANCELLED" && nextStatus !== "CANCELLED") {
+        const clampedDue = Math.max(0, Math.min(Math.round(dueAmount), existing.totalAmount));
+        const newPaidAmount = existing.totalAmount - clampedDue;
+        const dueDelta = clampedDue - oldFin.dueAmount;
+
+        const validMethods: readonly PaymentMethod[] = ["CASH", "UPI", "CARD", "CHEQUE"];
+        const requestedMethod = (paymentMethod || oldFin.method || "UPI").toUpperCase() as PaymentMethod;
+        const resolvedMethod: PaymentMethod = validMethods.includes(requestedMethod)
+          ? requestedMethod
+          : "UPI";
+
+        nextPaymentMethodJson = JSON.stringify({
+          method: resolvedMethod,
+          paidAmount: newPaidAmount,
+          dueAmount: clampedDue,
+        });
+
+        if (dueDelta !== 0 && existing.user) {
+          userDueBalance = Math.max(0, userDueBalance + dueDelta);
+          await tx.orm.public.User.where({ id: existing.userId }).update({
+            dueAmount: userDueBalance,
+          });
+
+          // Log positive collections in the Payment ledger so Khatabook & Order stay matched
+          if (dueDelta < 0) {
+            const collectedAmount = Math.abs(dueDelta);
+            await tx.orm.public.Payment.create({
+              userId: existing.userId,
+              amount: collectedAmount,
+              method: resolvedMethod,
+              note:
+                clampedDue === 0
+                  ? `Order #${orderId} settled in full`
+                  : `Payment for Order #${orderId} (Paid: ₹${collectedAmount}, Remaining Due: ₹${clampedDue})`,
+            });
+          }
+        }
       }
 
       const wasCancelled = existing.status === "CANCELLED";
-      const isNowCancelled = status === "CANCELLED";
+      const isNowCancelled = nextStatus === "CANCELLED";
 
-      // If cancelling: return items to inventory and deduct order total from user due amount
+      // If cancelling: return items to inventory and deduct unpaid order due from user due amount
       if (!wasCancelled && isNowCancelled) {
         for (const item of existing.items) {
           const prod = await tx.orm.public.Product.where({ id: item.productId }).first();
@@ -133,11 +195,11 @@ export async function PUT(req: NextRequest, { params }: Context) {
 
         if (existing.user) {
           await tx.orm.public.User.where({ id: existing.userId }).update({
-            dueAmount: Math.max(0, existing.user.dueAmount - existing.totalAmount),
+            dueAmount: Math.max(0, userDueBalance - oldFin.dueAmount),
           });
         }
       }
-      // If un-cancelling: check stock and re-deduct, and add total back to due amount
+      // If un-cancelling: check stock and re-deduct, and add unpaid order due back to user due amount
       else if (wasCancelled && !isNowCancelled) {
         for (const item of existing.items) {
           const prod = await tx.orm.public.Product.where({ id: item.productId }).first();
@@ -151,20 +213,35 @@ export async function PUT(req: NextRequest, { params }: Context) {
 
         if (existing.user) {
           await tx.orm.public.User.where({ id: existing.userId }).update({
-            dueAmount: existing.user.dueAmount + existing.totalAmount,
+            dueAmount: userDueBalance + oldFin.dueAmount,
           });
         }
       }
 
       const updated = await tx.orm.public.Order
         .where({ id: orderId })
-        .update({ status });
+        .update({
+          status: nextStatus,
+          ...(nextPaymentMethodJson !== existing.paymentMethod
+            ? { paymentMethod: nextPaymentMethodJson }
+            : {}),
+        });
 
-      return updated;
+      if (!updated) {
+        throw new Error("ORDER_NOT_FOUND");
+      }
+
+      const finalFin = parseOrderPayment(updated.paymentMethod, updated.totalAmount);
+      return {
+        ...updated,
+        paymentMethod: finalFin.method,
+        paidAmount: finalFin.paidAmount,
+        dueAmount: finalFin.dueAmount,
+      };
     });
 
     return NextResponse.json({
-      message: "Order status updated successfully",
+      message: "Order updated successfully",
       data: result,
     });
   } catch (error) {
@@ -181,7 +258,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
     }
     console.error("Update order error:", error);
     return NextResponse.json(
-      { message: "Failed to update order status" },
+      { message: "Failed to update order" },
       { status: 500 }
     );
   }
@@ -225,8 +302,9 @@ export async function DELETE(req: NextRequest, { params }: Context) {
           }
         }
         if (order.user) {
+          const orderFin = parseOrderPayment(order.paymentMethod, order.totalAmount);
           await tx.orm.public.User.where({ id: order.userId }).update({
-            dueAmount: Math.max(0, order.user.dueAmount - order.totalAmount),
+            dueAmount: Math.max(0, order.user.dueAmount - orderFin.dueAmount),
           });
         }
       }
