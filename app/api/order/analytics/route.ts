@@ -195,12 +195,10 @@ export async function GET(req: NextRequest) {
     // 4. EXPENDITURE CALCULATIONS
     // This month labour charges from real DB records
     let thisMonthLabourCharges = 0;
-    let thisMonthLabourCount = 0;
     for (const c of labourCharges) {
       const d = getWorkDate(c);
       if (d.getFullYear() === currentYear && d.getMonth() === currentMonth) {
         thisMonthLabourCharges += c.chargeAmount;
-        thisMonthLabourCount += 1;
       }
     }
 

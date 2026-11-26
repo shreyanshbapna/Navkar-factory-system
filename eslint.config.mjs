@@ -20,6 +20,7 @@ const eslintConfig = defineConfig([
     "migrations/**",
     "src/prisma/contract.d.ts",
     "src/prisma/contract.json",
+    ".agents/**",
   ]),
 ]);
 

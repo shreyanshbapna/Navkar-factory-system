@@ -34,13 +34,11 @@ export interface User {
   labourCharges?: LabourCharge[];
 }
 
-export type ProductType = "FURNITURE" | "RAW_MATERIAL";
-
 export interface Product {
   id: number;
   name: string;
   category?: string | null;
-  productType?: ProductType;
+  productType?: "FURNITURE" | "RAW_MATERIAL";
   price?: number | null;
   description?: string | null;
   imageUrl?: string | null;
@@ -99,62 +97,6 @@ export interface LabourCharge {
   product?: Product;
 }
 
-export interface DashboardData {
-  kpis: {
-    totalRevenue: number;
-    totalDueAmount: number;
-    totalPayments: number;
-    totalLabourCharges: number;
-    totalProducts: number;
-    totalStock: number;
-    lowStockCount: number;
-    totalOrders: number;
-    activeOrdersCount: number;
-  };
-  orderStatusCounts: {
-    PENDING: number;
-    IN_PRODUCTION: number;
-    READY: number;
-    DELIVERED: number;
-    CANCELLED: number;
-  };
-  recentOrders: Array<{
-    id: number;
-    userName: string;
-    userPhone: string;
-    status: OrderStatus;
-    totalAmount: number;
-    createdAt: string;
-  }>;
-  recentPayments: Array<{
-    id: number;
-    userName: string;
-    amount: number;
-    method: PaymentMethod;
-    note: string | null;
-    paidAt: string;
-  }>;
-  recentLabourCharges: Array<{
-    id: number;
-    labourName: string;
-    productName: string;
-    chargeAmount: number;
-    workDate: string;
-  }>;
-  topDueCustomers: Array<{
-    id: number;
-    name: string;
-    phone: string | null;
-    role: Role;
-    dueAmount: number;
-  }>;
-  lowStockProducts: Array<{
-    id: number;
-    name: string;
-    quantity: number;
-  }>;
-}
-
 export interface ChannelMetrics {
   revenue: number;
   ordersCount: number;
@@ -181,7 +123,7 @@ export interface MonthData {
   netProfit: number;
 }
 
-export interface ExpenditureBreakdown {
+interface ExpenditureBreakdown {
   labourCharges: number;
   materialCost: number;
   operatingOverhead: number;
@@ -190,7 +132,7 @@ export interface ExpenditureBreakdown {
   profitMargin: number;
 }
 
-export interface ExpenditureAnalysis {
+interface ExpenditureAnalysis {
   thisMonth: ExpenditureBreakdown;
   fullYear: ExpenditureBreakdown;
   labourTicketsCount: number;
@@ -206,7 +148,7 @@ export interface BuyerPerformance {
   unitsPurchased: number;
 }
 
-export interface ThisMonthAnalysis {
+interface ThisMonthAnalysis {
   monthName: string;
   year: number;
   monthIndex: number;
@@ -217,7 +159,7 @@ export interface ThisMonthAnalysis {
   shopkeeper: ChannelMetrics;
 }
 
-export interface FullYearAnalysis {
+interface FullYearAnalysis {
   year: number;
   totalYearRevenue: number;
   totalYearOrdersCount: number;
@@ -255,9 +197,4 @@ export interface OrderAnalytics {
     date: string;
     paymentMethod: string | null;
   }>;
-}
-
-export interface CartItem {
-  product: Product;
-  quantity: number;
 }

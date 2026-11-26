@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
 import { requireAuth } from "../../../../src/lib/auth";
 import { parseOrderPayment } from "../../../../src/lib/orderUtils";
-import { OrderStatus } from "../route";
+import { OrderStatus } from "../../../../src/types";
 
 type Context = {
   params: Promise<{ id: string }>;

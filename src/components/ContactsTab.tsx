@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { User, Role } from "../types";
+import React, { useState, useId } from "react";
+import { User } from "../types";
 import { PlusIcon, SearchIcon, UsersIcon, EditIcon, TrashIcon } from "./icons";
 
 export function ContactsTab({
@@ -9,18 +9,17 @@ export function ContactsTab({
   onOpenAddUser,
   onOpenEditUser,
   onOpenLedger,
-  onOpenPayment,
   onUserDeleted,
 }: {
   users: User[];
   onOpenAddUser: () => void;
   onOpenEditUser: (u: User) => void;
   onOpenLedger?: (userId: number) => void;
-  onOpenPayment?: (user: User) => void;
   onUserDeleted: (msg: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
+  const searchId = useId();
 
   const contactUsers = users.filter(
     (u) => u.role === "USER" || u.role === "SHOPKEEPER" || u.role === "LABOUR"
@@ -41,7 +40,7 @@ export function ContactsTab({
 
   const handleDelete = async (u: User) => {
     const displayRole = u.role === "USER" ? "retailer" : u.role.toLowerCase();
-    if (!confirm(`Are you sure you want to delete ${displayRole} '${u.name}'?`)) {
+    if (!confirm(`Delete ${displayRole} "${u.name}"?`)) {
       return;
     }
 
@@ -49,156 +48,258 @@ export function ContactsTab({
       const res = await fetch(`/api/user/${u.id}`, { method: "DELETE" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message || "Failed to delete user");
-      onUserDeleted(`User '${u.name}' deleted successfully.`);
+      onUserDeleted(`Contact '${u.name}' deleted.`);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Error deleting user");
     }
   };
 
-  const roleColors: Record<string, string> = {
-    USER: "bg-[#22C55E]/10 text-[#22C55E] border-[#22C55E]/30",
-    SHOPKEEPER: "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/30",
-    LABOUR: "bg-[#5E6AD2]/10 text-[#7C86E0] border-[#5E6AD2]/30",
+  const roleBadge: Record<string, { label: string; style: string }> = {
+    USER: {
+      label: "Retailer",
+      style: "bg-[#172B25] text-[#52B79B] border-[#2B4F45]",
+    },
+    SHOPKEEPER: {
+      label: "Shopkeeper",
+      style: "bg-[#2B2113] text-[#FBBF24] border-[#5C411A]",
+    },
+    LABOUR: {
+      label: "Craftsman",
+      style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+    },
   };
 
   const filterTabs = [
     { id: "ALL", label: `All (${contactUsers.length})` },
     {
       id: "USER",
-      label: `RETAILER (${contactUsers.filter((u) => u.role === "USER").length})`,
+      label: `Retailers (${contactUsers.filter((u) => u.role === "USER").length})`,
     },
     {
       id: "SHOPKEEPER",
-      label: `SHOPKEEPER (${contactUsers.filter((u) => u.role === "SHOPKEEPER").length})`,
+      label: `Shopkeepers (${contactUsers.filter((u) => u.role === "SHOPKEEPER").length})`,
     },
     {
       id: "LABOUR",
-      label: `LABOUR (${contactUsers.filter((u) => u.role === "LABOUR").length})`,
+      label: `Craftsmen (${contactUsers.filter((u) => u.role === "LABOUR").length})`,
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Top Header Card */}
-      <div className="bg-[#111319] p-5 sm:p-6 rounded-2xl border border-[rgba(255,255,255,0.08)] shadow-lg shadow-black/40 space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-bold tracking-tight text-[#F3F4F6]">Contacts</h2>
-            </div>
-          </div>
-
-          <button
-            onClick={onOpenAddUser}
-            className="bs-btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer shadow-md"
-          >
-            <PlusIcon className="w-4 h-4" />
-            <span>Add New User</span>
-          </button>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
+            Contacts
+          </h1>
+          <p className="text-sm text-[#8D8A82] mt-1">
+            Retail buyers, wholesale shopkeepers, and workshop craftsmen.
+          </p>
         </div>
 
-        {/* Filter Tabs & Search Bar */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pt-3 border-t border-[rgba(255,255,255,0.06)]">
-          <div className="flex flex-wrap gap-1.5">
-            {filterTabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setRoleFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  roleFilter === tab.id
-                    ? "bg-[#181B24] text-[#F3F4F6] border border-[rgba(255,255,255,0.15)] shadow-xs"
-                    : "bg-[#0E0E16] text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#181B24] border border-[rgba(255,255,255,0.06)]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <button
+          type="button"
+          onClick={onOpenAddUser}
+          className="btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium cursor-pointer self-start sm:self-auto"
+        >
+          <PlusIcon className="w-4 h-4" />
+          <span>Add New User</span>
+        </button>
+      </div>
 
-          <div className="relative w-full md:w-72">
-            <SearchIcon className="w-4 h-4 absolute left-3 top-2.5 text-[#6B7280]" />
-            <input
-              type="text"
-              placeholder="Search by name, phone, address..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] bg-[#181B24] focus:outline-none focus:border-[#5E6AD2] focus:ring-1 focus:ring-[#5E6AD2]"
-            />
-          </div>
+      {/* Filters & Search */}
+      <div className="surface-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter contacts by role">
+          {filterTabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setRoleFilter(tab.id)}
+              aria-pressed={roleFilter === tab.id}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
+                roleFilter === tab.id
+                  ? "bg-[#2B6E5C] text-white"
+                  : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#252931] border border-[#2B2F38]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <label htmlFor={searchId} className="sr-only">
+            Search contacts by name, phone, or address
+          </label>
+          <SearchIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8D8A82]" />
+          <input
+            id={searchId}
+            name="contactSearch"
+            type="search"
+            placeholder="Search name, phone, or address…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="field-input w-full pl-9 pr-3 py-2 text-xs"
+          />
         </div>
       </div>
 
-      {/* Users Directory Table */}
-      <div className="bg-[#111319] rounded-2xl border border-[rgba(255,255,255,0.08)] shadow-lg shadow-black/40 overflow-hidden">
+      {/* Mobile/Tablet Cards (< lg) */}
+      <div className="lg:hidden space-y-3">
+        {filtered.length > 0 ? (
+          filtered.map((u) => {
+            const badge = roleBadge[u.role] || {
+              label: u.role,
+              style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+            };
+            return (
+              <div key={u.id} className="surface-card p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenLedger && onOpenLedger(u.id)}
+                    className="text-left min-w-0 flex items-center gap-3 cursor-pointer"
+                  >
+                    <span className="w-9 h-9 rounded-lg bg-[#172B25] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0">
+                      {u.name.charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-semibold text-sm text-[#F3F2EE] block truncate">
+                        {u.name}
+                      </span>
+                      <span className="text-xs text-[#8D8A82] block tabular-nums">
+                        {u.phone || u.email || "No contact"}
+                      </span>
+                    </div>
+                  </button>
+
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${badge.style}`}
+                  >
+                    {badge.label}
+                  </span>
+                </div>
+
+                {u.address && (
+                  <p className="text-xs text-[#8D8A82] truncate">{u.address}</p>
+                )}
+
+                <div className="flex items-center justify-between pt-2 border-t border-[#2B2F38]">
+                  {onOpenLedger && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenLedger(u.id)}
+                      className="text-xs font-medium text-[#52B79B] hover:underline cursor-pointer"
+                    >
+                      Open ledger
+                    </button>
+                  )}
+                  <div className="flex items-center gap-1 ml-auto">
+                    <button
+                      type="button"
+                      onClick={() => onOpenEditUser(u)}
+                      aria-label={`Edit ${u.name}`}
+                      className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#252931] rounded-lg transition-colors cursor-pointer"
+                    >
+                      <EditIcon className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(u)}
+                      aria-label={`Delete ${u.name}`}
+                      className="p-2 text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] rounded-lg transition-colors cursor-pointer"
+                    >
+                      <TrashIcon className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="surface-card p-8 text-center text-sm text-[#8D8A82]">
+            No contacts found.
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Table (lg+) */}
+      <div className="hidden lg:block surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-[#0E0E16] text-[#6B7280] font-semibold border-b border-[rgba(255,255,255,0.08)] text-[11px] uppercase tracking-wider">
-                <th className="py-3.5 px-5">Name &amp; Email</th>
-                <th className="py-3.5 px-4 text-center">Role / Account Type</th>
-                <th className="py-3.5 px-4">Phone</th>
-                <th className="py-3.5 px-4">Address</th>
-                <th className="py-3.5 px-5 text-right">Actions</th>
+              <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+                <th className="py-3 px-5">Name</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Phone</th>
+                <th className="py-3 px-4">Address</th>
+                <th className="py-3 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[rgba(255,255,255,0.04)] text-[#9CA3AF]">
+            <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
               {filtered.length > 0 ? (
                 filtered.map((u) => {
-                  const displayRole = u.role === "USER" ? "RETAILER" : u.role;
+                  const badge = roleBadge[u.role] || {
+                    label: u.role,
+                    style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+                  };
                   return (
-                    <tr key={u.id} className="hover:bg-[#161922] transition">
-                      {/* Name & Initial Avatar */}
-                      <td
-                        className={`py-4 px-5 ${onOpenLedger ? "cursor-pointer group" : ""}`}
-                        onClick={() => onOpenLedger && onOpenLedger(u.id)}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-[#F3F4F6] font-bold text-xs flex items-center justify-center flex-shrink-0 group-hover:border-[#5E6AD2]/50 transition">
+                    <tr key={u.id} className="hover:bg-[#1E2127] transition-colors">
+                      <td className="py-3.5 px-5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenLedger && onOpenLedger(u.id)}
+                          className="flex items-center gap-3 text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] rounded-md"
+                        >
+                          <span className="w-8 h-8 rounded-lg bg-[#172B25] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0">
                             {u.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-[#F3F4F6] text-sm group-hover:text-[#7C86E0] transition">
+                          </span>
+                          <span className="min-w-0">
+                            <span className="font-semibold text-[#F3F2EE] text-sm group-hover:text-[#52B79B] group-hover:underline block">
                               {u.name}
-                            </p>
-                            {u.email && <p className="text-[11px] text-[#6B7280] font-mono truncate">{u.email}</p>}
-                          </div>
-                        </div>
+                            </span>
+                            {u.email && (
+                              <span className="text-[11px] text-[#8D8A82] truncate block">
+                                {u.email}
+                              </span>
+                            )}
+                          </span>
+                        </button>
                       </td>
 
-                      {/* Role Badge */}
-                      <td className="py-4 px-4 text-center whitespace-nowrap">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`px-2.5 py-0.5 rounded text-[10px] font-bold border ${
-                            roleColors[u.role] || "bg-[#181B24] text-[#9CA3AF] border-[rgba(255,255,255,0.08)]"
-                          }`}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${badge.style}`}
                         >
-                          {displayRole}
+                          {badge.label}
                         </span>
                       </td>
 
-                      {/* Phone */}
-                      <td className="py-4 px-4 font-mono text-[#F3F4F6] whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-[#F3F2EE] whitespace-nowrap tabular-nums">
                         {u.phone || "—"}
                       </td>
 
-                      {/* Address */}
-                      <td className="py-4 px-4 max-w-xs text-[#9CA3AF] truncate">
+                      <td className="py-3.5 px-4 max-w-xs text-[#8D8A82] truncate">
                         {u.address || "—"}
                       </td>
 
-                      {/* Actions */}
-                      <td className="py-4 px-5 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
                           <button
+                            type="button"
                             onClick={() => onOpenEditUser(u)}
-                            className="p-1.5 text-[#9CA3AF] hover:text-[#7C86E0] hover:bg-[#181B24] rounded-lg transition cursor-pointer"
+                            aria-label={`Edit ${u.name}`}
+                            className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#252931] rounded-lg transition-colors cursor-pointer"
                             title="Edit User"
                           >
                             <EditIcon className="w-4 h-4" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(u)}
-                            className="p-1.5 text-[#6B7280] hover:text-[#EF4444] hover:bg-[#181B24] rounded-lg transition cursor-pointer"
+                            aria-label={`Delete ${u.name}`}
+                            className="p-2 text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] rounded-lg transition-colors cursor-pointer"
                             title="Delete User"
                           >
                             <TrashIcon className="w-4 h-4" />
@@ -210,11 +311,13 @@ export function ContactsTab({
                 })
               ) : (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-[#6B7280]">
+                  <td colSpan={5} className="py-12 text-center text-[#8D8A82]">
                     <div className="flex flex-col items-center gap-2">
-                      <UsersIcon className="w-8 h-8 text-[#6B7280]" />
-                      <p className="font-semibold text-sm text-[#F3F4F6]">No contacts found</p>
-                      <p className="text-xs text-[#6B7280]">Add a new user or adjust your filter</p>
+                      <UsersIcon className="w-7 h-7 text-[#8D8A82]" />
+                      <p className="font-medium text-sm text-[#F3F2EE]">No contacts found</p>
+                      <p className="text-xs text-[#8D8A82]">
+                        Add a new contact or clear your search filter.
+                      </p>
                     </div>
                   </td>
                 </tr>

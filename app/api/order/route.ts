@@ -3,13 +3,7 @@ import { db } from "../../../src/prisma/db";
 import { requireAuth } from "../../../src/lib/auth";
 import { parseOrderPayment } from "../../../src/lib/orderUtils";
 import { withDbRetry } from "../../../src/lib/dbRetry";
-
-export type OrderStatus =
-  | "PENDING"
-  | "IN_PRODUCTION"
-  | "READY"
-  | "DELIVERED"
-  | "CANCELLED";
+import { OrderStatus, PaymentMethod } from "../../../src/types";
 
 type OrderItemInput = {
   productId: number;
@@ -253,9 +247,9 @@ export async function POST(req: NextRequest) {
       // If upfront payment was made, record it in the Payment ledger
       let paymentRecord = null;
       if (upfrontPayment > 0) {
-        const validMethods = ["CASH", "UPI", "CARD", "CHEQUE"] as const;
-        const normMethod = (paymentMethod?.toUpperCase() as any) || "UPI";
-        const finalMethod = validMethods.includes(normMethod) ? normMethod : "UPI";
+        const validMethods: readonly PaymentMethod[] = ["CASH", "UPI", "CARD", "CHEQUE"];
+        const upperMethod = (paymentMethod?.toUpperCase() || "UPI") as PaymentMethod;
+        const finalMethod: PaymentMethod = validMethods.includes(upperMethod) ? upperMethod : "UPI";
 
         paymentRecord = await tx.orm.public.Payment.create({
           userId: resolvedUserId,

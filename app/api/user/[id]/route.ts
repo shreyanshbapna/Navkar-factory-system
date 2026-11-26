@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
 import { requireAuth } from "../../../../src/lib/auth";
-import { UserRole } from "../route";
+import { Role } from "../../../../src/types";
 
 type Context = {
   params: Promise<{ id: string }>;
@@ -102,7 +102,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
       phone?: string;
       email?: string;
       address?: string;
-      role?: UserRole;
+      role?: Role;
     };
 
     const existingUser = await db.orm.public.User.where({ id: userId }).first();
@@ -118,7 +118,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
       phone?: string | null;
       email?: string | null;
       address?: string | null;
-      role?: UserRole;
+      role?: Role;
     } = {};
 
     if (name !== undefined) {

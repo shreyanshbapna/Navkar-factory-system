@@ -1,28 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useId } from "react";
 import { Product } from "../types";
-import {
-  PlusIcon,
-  SearchIcon,
-  PackageIcon,
-  CloseIcon,
-  AlertCircleIcon,
-  EditIcon,
-  TrashIcon,
-} from "./icons";
+import { isRawMaterialProduct } from "../lib/productUtils";
+import { PlusIcon, SearchIcon } from "./icons";
+import { ModalShell } from "./ModalShell";
 
 export function ProductsTab({
   products,
   onOpenAddProduct,
-  onOpenEditProduct,
-  onProductDeleted,
   onStockAdjusted,
 }: {
   products: Product[];
   onOpenAddProduct: () => void;
-  onOpenEditProduct: (p: Product) => void;
-  onProductDeleted: (msg: string) => void;
   onStockAdjusted: (msg: string) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -35,20 +25,14 @@ export function ProductsTab({
   const [submitting, setSubmitting] = useState(false);
   const [adjustError, setAdjustError] = useState<string | null>(null);
 
-  const isRawMaterial = (p: Product): boolean => {
-    return (
-      p.productType === "RAW_MATERIAL" ||
-      (p.category || "").toUpperCase() === "RAW_MATERIAL" ||
-      (p.category || "").toLowerCase() === "raw material" ||
-      (p.category || "").toLowerCase().includes("raw")
-    );
-  };
+  const searchId = useId();
+  const adjustInputId = useId();
 
-  const furnitureProducts = products.filter((p) => !isRawMaterial(p));
-  const rawMaterials = products.filter((p) => isRawMaterial(p));
+  const furnitureProducts = products.filter((p) => !isRawMaterialProduct(p));
+  const rawMaterials = products.filter((p) => isRawMaterialProduct(p));
 
   const filtered = products.filter((p) => {
-    const raw = isRawMaterial(p);
+    const raw = isRawMaterialProduct(p);
     if (typeFilter === "FURNITURE" && raw) return false;
     if (typeFilter === "RAW_MATERIAL" && !raw) return false;
 
@@ -62,7 +46,7 @@ export function ProductsTab({
   });
 
   const handleOpenAdjust = (p: Product) => {
-    if (!isRawMaterial(p)) return;
+    if (!isRawMaterialProduct(p)) return;
     setSelectedProduct(p);
     setAdjustAmount("");
     setRawMaterialAction("ADD");
@@ -82,15 +66,15 @@ export function ProductsTab({
 
     const qty = typeof adjustAmount === "number" ? adjustAmount : 0;
     if (qty <= 0) {
-      setAdjustError("Please enter a valid quantity greater than 0");
+      setAdjustError("Enter a quantity greater than 0.");
       return;
     }
 
-    const raw = isRawMaterial(selectedProduct);
+    const raw = isRawMaterialProduct(selectedProduct);
     const delta = !raw ? qty : rawMaterialAction === "ADD" ? qty : -qty;
 
     if (delta < 0 && selectedProduct.quantity + delta < 0) {
-      setAdjustError(`Cannot reduce below 0. Current stock is ${selectedProduct.quantity}`);
+      setAdjustError(`Cannot reduce below 0. Current stock is ${selectedProduct.quantity}.`);
       return;
     }
 
@@ -109,12 +93,10 @@ export function ProductsTab({
       if (!res.ok) throw new Error(json.message || "Failed to adjust stock");
 
       const actionText = delta > 0 ? `added ${delta}` : `reduced ${Math.abs(delta)}`;
-      if (onStockAdjusted) {
-        onStockAdjusted(`Stock for '${selectedProduct.name}' ${actionText} successfully!`);
-      }
+      onStockAdjusted(`Stock for ${selectedProduct.name} (${actionText}) updated.`);
       handleCloseAdjust();
     } catch (err: unknown) {
-      setAdjustError(err instanceof Error ? err.message : "Error adjusting stock");
+      setAdjustError(err instanceof Error ? err.message : "Error adjusting stock.");
     } finally {
       setSubmitting(false);
     }
@@ -122,128 +104,153 @@ export function ProductsTab({
 
   return (
     <div className="space-y-6">
-      {/* Top Header Card */}
-      <div className="bg-[#111319] p-5 sm:p-6 rounded-2xl border border-[rgba(255,255,255,0.08)] shadow-lg shadow-black/40 space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              
-              <h2 className="text-xl font-bold tracking-tight text-[#F3F4F6]">Products &amp; Inventory</h2>
-            </div>
-          </div>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
+            Products &amp; Stock
+          </h1>
+          <p className="text-sm text-[#8D8A82] mt-1">
+            Finished furniture inventory and raw material workshop counts.
+          </p>
+        </div>
 
+        <button
+          type="button"
+          onClick={onOpenAddProduct}
+          className="btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium cursor-pointer self-start sm:self-auto"
+        >
+          <PlusIcon className="w-4 h-4" />
+          <span>Add Item</span>
+        </button>
+      </div>
+
+      {/* Filter & Search Bar */}
+      <div className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filter inventory by type">
           <button
-            onClick={onOpenAddProduct}
-            className="bs-btn-primary flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer shadow-md"
+            type="button"
+            onClick={() => setTypeFilter("ALL")}
+            aria-pressed={typeFilter === "ALL"}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
+              typeFilter === "ALL"
+                ? "bg-[#2B6E5C] text-white"
+                : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#252931] border border-[#2B2F38]"
+            }`}
           >
-            <PlusIcon className="w-4 h-4" />
-            <span>Add Item</span>
+            All Items ({products.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTypeFilter("FURNITURE")}
+            aria-pressed={typeFilter === "FURNITURE"}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
+              typeFilter === "FURNITURE"
+                ? "bg-[#2B6E5C] text-white"
+                : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#252931] border border-[#2B2F38]"
+            }`}
+          >
+            Furniture ({furnitureProducts.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTypeFilter("RAW_MATERIAL")}
+            aria-pressed={typeFilter === "RAW_MATERIAL"}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
+              typeFilter === "RAW_MATERIAL"
+                ? "bg-[#D97706] text-white"
+                : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#252931] border border-[#2B2F38]"
+            }`}
+          >
+            Raw Materials ({rawMaterials.length})
           </button>
         </div>
 
-        {/* Filter Pills & Search Bar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-[rgba(255,255,255,0.06)]">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <button
-              onClick={() => setTypeFilter("ALL")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                typeFilter === "ALL"
-                  ? "bg-[#181B24] text-[#F3F4F6] border border-[rgba(255,255,255,0.15)] shadow-xs"
-                  : "bg-[#0E0E16] text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#181B24] border border-[rgba(255,255,255,0.06)]"
-              }`}
-            >
-              All Items ({products.length})
-            </button>
-            <button
-              onClick={() => setTypeFilter("FURNITURE")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                typeFilter === "FURNITURE"
-                  ? "bg-[#5E6AD2]/20 text-[#7C86E0] border border-[#5E6AD2]/40"
-                  : "bg-[#0E0E16] text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#181B24] border border-[rgba(255,255,255,0.06)]"
-              }`}
-            >
-              🛋️ Simple Furniture ({furnitureProducts.length})
-            </button>
-            <button
-              onClick={() => setTypeFilter("RAW_MATERIAL")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                typeFilter === "RAW_MATERIAL"
-                  ? "bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/40"
-                  : "bg-[#0E0E16] text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#181B24] border border-[rgba(255,255,255,0.06)]"
-              }`}
-            >
-              🪵 Raw Materials ({rawMaterials.length})
-            </button>
-          </div>
-
-          <div className="relative w-full sm:w-64">
-            <SearchIcon className="w-4 h-4 absolute left-3 top-2.5 text-[#6B7280]" />
-            <input
-              type="text"
-              placeholder="Search product name..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] bg-[#181B24] focus:outline-none focus:border-[#5E6AD2] focus:ring-1 focus:ring-[#5E6AD2]"
-            />
-          </div>
+        <div className="relative w-full sm:w-72">
+          <label htmlFor={searchId} className="sr-only">
+            Search inventory items
+          </label>
+          <SearchIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8D8A82]" />
+          <input
+            id={searchId}
+            name="productSearch"
+            type="search"
+            placeholder="Search product or category…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="field-input w-full pl-9 pr-3 py-2 text-xs"
+          />
         </div>
       </div>
 
-      {/* Clean Inventory Table */}
-      <div className="bg-[#111319] rounded-2xl border border-[rgba(255,255,255,0.08)] shadow-lg shadow-black/40 overflow-hidden">
+      {/* Inventory Table */}
+      <div className="surface-card overflow-hidden">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="bg-[#0E0E16] text-[#6B7280] font-semibold border-b border-[rgba(255,255,255,0.08)] text-[11px] uppercase tracking-wider">
-              <th className="py-3.5 px-5">Product Name</th>
-              <th className="py-3.5 px-5 text-right">In-Stock Quantity</th>
+            <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+              <th className="py-3 px-5">Item</th>
+              <th className="py-3 px-4 hidden sm:table-cell">Category</th>
+              <th className="py-3 px-5 text-right">In Stock</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[rgba(255,255,255,0.04)] text-[#9CA3AF]">
+          <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
             {filtered.length > 0 ? (
               filtered.map((p, index) => {
-                const raw = isRawMaterial(p);
+                const raw = isRawMaterialProduct(p);
                 const isZero = p.quantity <= 0;
                 const isLow = p.quantity <= 10 && !isZero;
 
                 return (
-                  <tr
-                    key={p.id}
-                    onClick={raw ? () => handleOpenAdjust(p) : undefined}
-                    className={`transition ${
-                      raw
-                        ? "hover:bg-[#161922] cursor-pointer group"
-                        : "hover:bg-[#161922] cursor-default"
-                    }`}
-                    title={raw ? `Click to adjust stock for ${p.name}` : undefined}
-                  >
-                    {/* Product Name with Numbering (replacing icon) */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg flex items-center justify-center font-mono font-bold text-xs text-[#9CA3AF] bg-[#181B24] border border-[rgba(255,255,255,0.08)] flex-shrink-0">
+                  <tr key={p.id} className="hover:bg-[#1E2127] transition-colors">
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-7 h-7 rounded-md flex items-center justify-center font-semibold text-xs text-[#8D8A82] bg-[#252931] shrink-0 tabular-nums">
                           {index + 1}
-                        </div>
+                        </span>
                         <div className="min-w-0">
-                          <span className="font-semibold text-[#F3F4F6] text-sm block">
+                          <span className="font-semibold text-[#F3F2EE] text-sm block truncate">
                             {p.name}
                           </span>
-                          {raw && (
-                            <span className="text-[10px] text-[#6B7280] group-hover:text-[#F59E0B] transition">
-                              Click to adjust stock &rarr;
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                            {p.category && (
+                              <span className="sm:hidden text-[11px] text-[#8D8A82]">
+                                {p.category}
+                              </span>
+                            )}
+                            {raw && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAdjust(p)}
+                                className="text-[11px] font-medium text-[#FBBF24] hover:underline cursor-pointer"
+                              >
+                                Adjust stock
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
 
-                    {/* Quantity (without In Stock / Low Stock tags) */}
-                    <td className="py-4 px-5 text-right whitespace-nowrap">
+                    <td className="py-3.5 px-4 hidden sm:table-cell whitespace-nowrap">
                       <span
-                        className={`font-mono font-bold text-sm tabular-nums ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                          raw
+                            ? "bg-[#2B2113] text-[#FBBF24] border-[#5C411A]"
+                            : "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]"
+                        }`}
+                      >
+                        {p.category || (raw ? "Raw Material" : "Furniture")}
+                      </span>
+                    </td>
+
+                    <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                      <span
+                        className={`font-semibold text-sm tabular-nums ${
                           isZero
-                            ? "text-[#EF4444]"
+                            ? "text-[#F87171]"
                             : isLow
-                            ? "text-[#F59E0B]"
-                            : "text-[#22C55E]"
+                            ? "text-[#FBBF24]"
+                            : "text-[#52B79B]"
                         }`}
                       >
                         {p.quantity.toLocaleString("en-IN")} units
@@ -254,8 +261,8 @@ export function ProductsTab({
               })
             ) : (
               <tr>
-                <td colSpan={2} className="py-12 text-center text-[#6B7280]">
-                  No items found matching your filter.
+                <td colSpan={3} className="py-12 text-center text-[#8D8A82]">
+                  No items match your filter.
                 </td>
               </tr>
             )}
@@ -263,85 +270,92 @@ export function ProductsTab({
         </table>
       </div>
 
-      {/* Stock Adjustment Dialog */}
-      {selectedProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="bg-[#111319] border border-[rgba(255,255,255,0.08)] rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl text-[#F3F4F6]">
-            <div className="flex items-center justify-between pb-3 border-b border-[rgba(255,255,255,0.08)]">
-              <div>
-                <h3 className="font-bold text-sm text-[#F3F4F6]">Adjust Stock</h3>
-                <p className="text-xs text-[#9CA3AF]">{selectedProduct.name}</p>
-              </div>
-              <button onClick={handleCloseAdjust} className="text-[#6B7280] hover:text-white p-1">
-                <CloseIcon className="w-4 h-4" />
-              </button>
+      {/* Stock Adjustment Modal */}
+      <ModalShell
+        isOpen={Boolean(selectedProduct)}
+        onClose={handleCloseAdjust}
+        title="Adjust Raw Stock"
+        subtitle={selectedProduct?.name}
+        maxWidth="max-w-sm"
+        closeLabel="Close stock adjustment dialog"
+      >
+        <form onSubmit={handleApplyAdjustment} className="p-5 space-y-4">
+          {adjustError && (
+            <div
+              role="alert"
+              className="p-2.5 rounded-lg bg-[#2C1618] border border-[#5F262A] text-xs text-[#F87171]"
+            >
+              {adjustError}
             </div>
+          )}
 
-            {adjustError && (
-              <div className="p-2.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/20 text-xs text-[#EF4444]">
-                {adjustError}
-              </div>
-            )}
-
-            <form onSubmit={handleApplyAdjustment} className="space-y-4">
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRawMaterialAction("ADD")}
-                  className={`py-2 px-3 rounded-lg text-xs font-semibold border transition ${
-                    rawMaterialAction === "ADD"
-                      ? "bg-[#22C55E]/20 text-[#22C55E] border-[#22C55E]/40"
-                      : "bg-[#181B24] text-[#9CA3AF] border-[rgba(255,255,255,0.08)]"
-                  }`}
-                >
-                  + Add Stock
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRawMaterialAction("SUBTRACT")}
-                  className={`py-2 px-3 rounded-lg text-xs font-semibold border transition ${
-                    rawMaterialAction === "SUBTRACT"
-                      ? "bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/40"
-                      : "bg-[#181B24] text-[#9CA3AF] border-[rgba(255,255,255,0.08)]"
-                  }`}
-                >
-                  - Deduct Stock
-                </button>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#9CA3AF] mb-1">Quantity</label>
-                <input
-                  type="number"
-                  min="1"
-                  autoFocus
-                  value={adjustAmount}
-                  onChange={(e) => setAdjustAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                  placeholder="e.g. 50"
-                  className="w-full px-3 py-2 bg-[#181B24] border border-[rgba(255,255,255,0.08)] rounded-lg text-sm text-[#F3F4F6] focus:outline-none focus:border-[#5E6AD2]"
-                />
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={handleCloseAdjust}
-                  className="flex-1 py-2 bg-[#181B24] hover:bg-[#202430] text-[#9CA3AF] text-xs font-semibold rounded-lg border border-[rgba(255,255,255,0.08)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="flex-1 bs-btn-primary py-2 text-xs font-semibold rounded-lg"
-                >
-                  {submitting ? "Updating..." : "Save Adjustment"}
-                </button>
-              </div>
-            </form>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setRawMaterialAction("ADD")}
+              aria-pressed={rawMaterialAction === "ADD"}
+              className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                rawMaterialAction === "ADD"
+                  ? "bg-[#172B25] text-[#52B79B] border-[#52B79B]"
+                  : "bg-[#16181C] text-[#B8B5AD] border-[#2B2F38]"
+              }`}
+            >
+              + Add Stock
+            </button>
+            <button
+              type="button"
+              onClick={() => setRawMaterialAction("SUBTRACT")}
+              aria-pressed={rawMaterialAction === "SUBTRACT"}
+              className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                rawMaterialAction === "SUBTRACT"
+                  ? "bg-[#2C1618] text-[#F87171] border-[#EF4444]"
+                  : "bg-[#16181C] text-[#B8B5AD] border-[#2B2F38]"
+              }`}
+            >
+              - Deduct Stock
+            </button>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label
+              htmlFor={adjustInputId}
+              className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+            >
+              Quantity
+            </label>
+            <input
+              id={adjustInputId}
+              name="adjustQuantity"
+              type="number"
+              min="1"
+              value={adjustAmount}
+              onChange={(e) =>
+                setAdjustAmount(e.target.value === "" ? "" : Number(e.target.value))
+              }
+              placeholder="e.g. 50…"
+              className="field-input w-full px-3 py-2 text-sm tabular-nums"
+              required
+            />
+          </div>
+
+          <div className="flex gap-2 pt-2 justify-end">
+            <button
+              type="button"
+              onClick={handleCloseAdjust}
+              className="btn-secondary px-4 py-2 text-xs font-medium cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-60"
+            >
+              {submitting ? "Updating…" : "Save Adjustment"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
     </div>
   );
 }

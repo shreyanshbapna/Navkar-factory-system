@@ -13,15 +13,23 @@ export async function withDbRetry<T>(
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await fn();
-    } catch (err: any) {
+    } catch (err: unknown) {
       lastError = err;
+      const errObj = err as {
+        code?: string;
+        message?: string;
+        why?: string;
+        kind?: string;
+        cause?: { code?: string };
+        transient?: boolean;
+      } | null;
       const isTransient =
-        err?.code === "ENOTFOUND" ||
-        err?.message?.includes("ENOTFOUND") ||
-        err?.why?.includes("ENOTFOUND") ||
-        err?.kind === "sql_connection" ||
-        err?.cause?.code === "ENOTFOUND" ||
-        err?.transient === true;
+        errObj?.code === "ENOTFOUND" ||
+        errObj?.message?.includes("ENOTFOUND") ||
+        errObj?.why?.includes("ENOTFOUND") ||
+        errObj?.kind === "sql_connection" ||
+        errObj?.cause?.code === "ENOTFOUND" ||
+        errObj?.transient === true;
 
       if (isTransient && attempt < maxRetries) {
         await new Promise((resolve) =>

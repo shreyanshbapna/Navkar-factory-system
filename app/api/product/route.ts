@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
 import { requireAuth } from "../../../src/lib/auth";
 import { withDbRetry } from "../../../src/lib/dbRetry";
+import { isRawMaterialProduct } from "../../../src/lib/productUtils";
 
 // GET /api/product - Get all products with search & category filters (Public)
 export async function GET(req: NextRequest) {
@@ -34,10 +35,7 @@ export async function GET(req: NextRequest) {
     }
 
     const formatted = products.map((p) => {
-      const isRaw =
-        (p.category || "").toUpperCase() === "RAW_MATERIAL" ||
-        (p.category || "").toLowerCase() === "raw material" ||
-        (p.category || "").toLowerCase().includes("raw");
+      const isRaw = isRawMaterialProduct({ category: p.category });
       return {
         id: p.id,
         name: p.name,
@@ -197,10 +195,7 @@ export async function PUT(req: NextRequest) {
     }
 
     if (adjustStock !== undefined && Number.isInteger(adjustStock)) {
-      const isRawMaterial =
-        (existing.category || "").toUpperCase() === "RAW_MATERIAL" ||
-        (existing.category || "").toLowerCase() === "raw material" ||
-        (existing.category || "").toLowerCase().includes("raw");
+      const isRawMaterial = isRawMaterialProduct({ category: existing.category });
 
       if (!isRawMaterial && adjustStock < 0) {
         return NextResponse.json(

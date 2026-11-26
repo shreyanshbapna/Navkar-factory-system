@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
 import { requireAuth } from "../../../src/lib/auth";
 import { withDbRetry } from "../../../src/lib/dbRetry";
-
-export type PaymentMethod = "CASH" | "UPI" | "CARD" | "CHEQUE";
+import { PaymentMethod } from "../../../src/types";
 
 // GET /api/payment - List all payments or filter by customer (userId) (RBAC protected)
 export async function GET(req: NextRequest) {

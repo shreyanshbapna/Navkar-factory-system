@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useId } from "react";
 import { User, Role } from "../types";
-import { CloseIcon, UsersIcon, AlertCircleIcon } from "./icons";
+import { UsersIcon, AlertCircleIcon } from "./icons";
+import { ModalShell } from "./ModalShell";
 
 export function AddUserModal({
   isOpen,
@@ -21,9 +22,16 @@ export function AddUserModal({
   const [phone, setPhone] = useState(editingUser?.phone || "");
   const [email, setEmail] = useState(editingUser?.email || "");
   const [address, setAddress] = useState(editingUser?.address || "");
-  const [role, setRole] = useState<Role>(editingUser?.role || defaultRole || "SHOPKEEPER");
+  const [role, setRole] = useState<Role>(
+    editingUser?.role || defaultRole || "SHOPKEEPER"
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const nameId = useId();
+  const phoneId = useId();
+  const emailId = useId();
+  const addressId = useId();
 
   React.useEffect(() => {
     if (isOpen) {
@@ -44,21 +52,19 @@ export function AddUserModal({
     }
   }, [isOpen, editingUser, defaultRole]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!name.trim()) {
-      setError("Name is required");
+      setError("Full name is required.");
       return;
     }
 
     try {
       setSubmitting(true);
-      const isEdit = !!editingUser;
-      const url = isEdit ? `/api/user/${editingUser.id}` : "/api/user";
+      const isEdit = Boolean(editingUser);
+      const url = isEdit ? `/api/user/${editingUser!.id}` : "/api/user";
       const method = isEdit ? "PUT" : "POST";
 
       const payload = {
@@ -82,150 +88,161 @@ export function AddUserModal({
 
       onUserSaved(
         isEdit
-          ? `Contact '${name.trim()}' updated successfully!`
-          : `New ${role.toLowerCase()} '${name.trim()}' added successfully!`
+          ? `Contact '${name.trim()}' updated.`
+          : `New contact '${name.trim()}' added.`
       );
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error saving user");
+      setError(err instanceof Error ? err.message : "Error saving user.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="bg-[#111319] rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-[rgba(255,255,255,0.08)] text-[#F3F4F6]">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[rgba(255,255,255,0.08)] bg-[#0E0E16]">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-[#5E6AD2]/10 text-[#7C86E0] rounded-lg border border-[#5E6AD2]/20">
-              <UsersIcon className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[#F3F4F6]">
-                {editingUser ? "Edit User Profile" : "Add New User"}
-              </h3>
-              <p className="text-xs text-[#9CA3AF]">
-                Configure account role and contact details
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-[#6B7280] hover:text-white transition"
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title={editingUser ? "Edit Contact" : "Add New User"}
+      subtitle="Set account role and contact information"
+      icon={<UsersIcon className="w-4 h-4" />}
+      closeLabel="Close contact modal"
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        {error && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 p-3 rounded-lg bg-[#2C1618] border border-[#5F262A] text-[#F87171] text-xs font-medium"
           >
-            <CloseIcon className="w-4 h-4" />
-          </button>
+            <AlertCircleIcon className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor={nameId}
+            className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+          >
+            Full Name *
+          </label>
+          <input
+            id={nameId}
+            name="fullName"
+            type="text"
+            required
+            placeholder="e.g. Aakash Sharma…"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="field-input w-full px-3 py-2 text-xs"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#EF4444] text-xs">
-              <AlertCircleIcon className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+        <div>
+          <span className="block text-xs font-medium text-[#B8B5AD] mb-1.5">
+            Account Type *
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: "USER", label: "Retailer" },
+              { id: "SHOPKEEPER", label: "Shopkeeper" },
+              { id: "LABOUR", label: "Craftsman" },
+            ].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setRole(r.id as Role)}
+                aria-pressed={role === r.id}
+                className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  role === r.id
+                    ? "bg-[#172B25] border-[#52B79B] text-[#52B79B]"
+                    : "bg-[#16181C] border-[#2B2F38] text-[#B8B5AD] hover:bg-[#1E2127]"
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-              Full Name *
+            <label
+              htmlFor={phoneId}
+              className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+            >
+              Phone Number
             </label>
             <input
-              type="text"
-              required
-              placeholder="e.g. Aakash Sharma"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#5E6AD2]"
+              id={phoneId}
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="e.g. 9876543210…"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="field-input w-full px-3 py-2 text-xs tabular-nums"
             />
           </div>
-
           <div>
-            <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-              Role / Account Type *
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: "USER", label: "RETAILER", icon: "🛋️" },
-                { id: "SHOPKEEPER", label: "SHOPKEEPER", icon: "🏪" },
-                { id: "LABOUR", label: "LABOUR", icon: "🔨" },
-              ].map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setRole(r.id as Role)}
-                  className={`py-2 px-2 rounded-lg border text-xs font-semibold flex flex-col items-center gap-1 transition ${
-                    role === r.id
-                      ? "bg-[#5E6AD2]/20 border-[#5E6AD2] text-white"
-                      : "bg-[#181B24] border-[rgba(255,255,255,0.08)] text-[#9CA3AF] hover:text-[#F3F4F6]"
-                  }`}
-                >
-                  <span className="text-sm">{r.icon}</span>
-                  <span className="text-[10px] tracking-tight">{r.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                placeholder="e.g. 9876543210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#5E6AD2]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-                Email Address
-              </label>
-              <input
-                type="email"
-                placeholder="e.g. user@furnish.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#5E6AD2]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-              Address / Workshop Location
+            <label
+              htmlFor={emailId}
+              className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+            >
+              Email Address
             </label>
             <input
-              type="text"
-              placeholder="e.g. Sector 62, Industrial Area"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#5E6AD2]"
+              id={emailId}
+              name="email"
+              type="email"
+              spellCheck={false}
+              placeholder="e.g. name@example.com…"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="field-input w-full px-3 py-2 text-xs"
             />
           </div>
+        </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[rgba(255,255,255,0.06)]">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-[#181B24] text-[#9CA3AF] hover:text-white text-xs font-semibold"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="bs-btn-primary px-4 py-2 rounded-lg text-xs font-semibold"
-            >
-              {submitting ? "Saving..." : editingUser ? "Update User" : "Add User"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div>
+          <label
+            htmlFor={addressId}
+            className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+          >
+            Address / Workshop Location
+          </label>
+          <input
+            id={addressId}
+            name="address"
+            type="text"
+            placeholder="e.g. Sector 62, Industrial Area…"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            className="field-input w-full px-3 py-2 text-xs"
+          />
+        </div>
+
+        </div>
+
+        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-[#2B2F38] bg-[#16181C] flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="btn-secondary px-4 py-2 text-xs font-medium cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-primary px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-60"
+          >
+            {submitting ? "Saving…" : editingUser ? "Update User" : "Add User"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }

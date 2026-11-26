@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { Product } from "../types";
-import { CloseIcon, PackageIcon, AlertCircleIcon } from "./icons";
+import { PackageIcon, AlertCircleIcon } from "./icons";
+import { isRawMaterialProduct } from "../lib/productUtils";
+import { ModalShell } from "./ModalShell";
 
 export function AddProductModal({
   isOpen,
@@ -26,14 +28,17 @@ export function AddProductModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const nameId = useId();
+  const priceId = useId();
+  const qtyId = useId();
+  const descId = useId();
+
   useEffect(() => {
     if (isOpen) {
       setError(null);
       if (editingProduct) {
         setName(editingProduct.name || "");
-        const isRaw =
-          editingProduct.productType === "RAW_MATERIAL" ||
-          (editingProduct.category || "").toLowerCase().includes("raw");
+        const isRaw = isRawMaterialProduct(editingProduct);
         setProductType(isRaw ? "RAW_MATERIAL" : "FURNITURE");
         setCategory(editingProduct.category || (isRaw ? "Raw Material" : "Furniture"));
         setPrice(typeof editingProduct.price === "number" ? editingProduct.price : "");
@@ -50,29 +55,28 @@ export function AddProductModal({
     }
   }, [isOpen, editingProduct]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!name.trim()) {
-      setError("Product name is required");
+      setError("Product name is required.");
       return;
     }
 
     try {
       setSubmitting(true);
-      const isEdit = !!editingProduct;
-      const url = isEdit ? "/api/product" : "/api/product";
+      const isEdit = Boolean(editingProduct);
       const method = isEdit ? "PUT" : "POST";
 
-      const finalPrice = productType === "RAW_MATERIAL" ? 0 : typeof price === "number" ? price : 0;
-      const finalCategory = productType === "RAW_MATERIAL" ? "Raw Material" : category.trim() || "Furniture";
+      const finalPrice =
+        productType === "RAW_MATERIAL" ? 0 : typeof price === "number" ? price : 0;
+      const finalCategory =
+        productType === "RAW_MATERIAL" ? "Raw Material" : category.trim() || "Furniture";
 
       const payload = isEdit
         ? {
-            id: editingProduct.id,
+            id: editingProduct!.id,
             name: name.trim(),
             category: finalCategory,
             price: finalPrice,
@@ -88,7 +92,7 @@ export function AddProductModal({
             description: description.trim() || null,
           };
 
-      const res = await fetch(url, {
+      const res = await fetch("/api/product", {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -101,169 +105,182 @@ export function AddProductModal({
 
       onProductSaved(
         isEdit
-          ? `'${name.trim()}' updated successfully!`
-          : `New item '${name.trim()}' added to catalog!`
+          ? `'${name.trim()}' updated.`
+          : `'${name.trim()}' added to catalog.`
       );
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error saving product");
+      setError(err instanceof Error ? err.message : "Error saving product.");
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="bg-[#111319] rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-[rgba(255,255,255,0.08)] text-[#F3F4F6]">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[rgba(255,255,255,0.08)] bg-[#0E0E16]">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-[#5E6AD2]/10 text-[#7C86E0] rounded-lg border border-[#5E6AD2]/20">
-              <PackageIcon className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[#F3F4F6]">
-                {editingProduct ? "Edit Inventory Item" : "Add Inventory Item"}
-              </h3>
-              <p className="text-xs text-[#9CA3AF]">
-                Configure catalog specifications &amp; stock volume
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-[#6B7280] hover:text-white transition"
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title={editingProduct ? "Edit Inventory Item" : "Add Inventory Item"}
+      subtitle="Add a furniture piece or raw workshop material"
+      icon={<PackageIcon className="w-4 h-4" />}
+      closeLabel="Close inventory item modal"
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        {error && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 p-3 rounded-lg bg-[#2C1618] border border-[#5F262A] text-[#F87171] text-xs font-medium"
           >
-            <CloseIcon className="w-4 h-4" />
-          </button>
+            <AlertCircleIcon className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor={nameId}
+            className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+          >
+            Product Name *
+          </label>
+          <input
+            id={nameId}
+            name="productName"
+            type="text"
+            required
+            placeholder="e.g. Teak Wood Dining Chair…"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="field-input w-full px-3 py-2 text-xs"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#EF4444] text-xs">
-              <AlertCircleIcon className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+        <div>
+          <span className="block text-xs font-medium text-[#B8B5AD] mb-1.5">
+            Inventory Type *
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setProductType("FURNITURE")}
+              aria-pressed={productType === "FURNITURE"}
+              className={`py-2 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                productType === "FURNITURE"
+                  ? "bg-[#172B25] border-[#52B79B] text-[#52B79B]"
+                  : "bg-[#16181C] border-[#2B2F38] text-[#B8B5AD] hover:bg-[#1E2127]"
+              }`}
+            >
+              Furniture
+            </button>
+            <button
+              type="button"
+              onClick={() => setProductType("RAW_MATERIAL")}
+              aria-pressed={productType === "RAW_MATERIAL"}
+              className={`py-2 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                productType === "RAW_MATERIAL"
+                  ? "bg-[#2B2113] border-[#D97706] text-[#FBBF24]"
+                  : "bg-[#16181C] border-[#2B2F38] text-[#B8B5AD] hover:bg-[#1E2127]"
+              }`}
+            >
+              Raw Material
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {productType === "FURNITURE" ? (
+            <div>
+              <label
+                htmlFor={priceId}
+                className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+              >
+                Retail Price (₹)
+              </label>
+              <input
+                id={priceId}
+                name="productPrice"
+                type="number"
+                min="0"
+                placeholder="e.g. 12500…"
+                value={price}
+                onChange={(e) =>
+                  setPrice(e.target.value === "" ? "" : Number(e.target.value))
+                }
+                className="field-input w-full px-3 py-2 text-xs tabular-nums"
+              />
+            </div>
+          ) : (
+            <div>
+              <span className="block text-xs font-medium text-[#B8B5AD] mb-1.5">
+                Unit Type
+              </span>
+              <div className="px-3 py-2 rounded-lg bg-[#1E2127] border border-[#2B2F38] text-xs text-[#8D8A82]">
+                Standard Raw Unit
+              </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-              Product Name *
+            <label
+              htmlFor={qtyId}
+              className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+            >
+              Stock Quantity
             </label>
             <input
-              type="text"
-              required
-              placeholder="e.g. Teak Wood Dining Chair"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#5E6AD2]"
+              id={qtyId}
+              name="productQuantity"
+              type="number"
+              min="0"
+              placeholder="e.g. 24…"
+              value={quantity}
+              onChange={(e) =>
+                setQuantity(e.target.value === "" ? "" : Number(e.target.value))
+              }
+              className="field-input w-full px-3 py-2 text-xs tabular-nums"
             />
           </div>
+        </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-              Inventory Type *
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setProductType("FURNITURE")}
-                className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition ${
-                  productType === "FURNITURE"
-                    ? "bg-[#5E6AD2]/20 border-[#5E6AD2] text-white"
-                    : "bg-[#181B24] border-[rgba(255,255,255,0.08)] text-[#9CA3AF] hover:text-white"
-                }`}
-              >
-                <span>🛋️</span>
-                <span>Furniture</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setProductType("RAW_MATERIAL")}
-                className={`py-2 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-2 transition ${
-                  productType === "RAW_MATERIAL"
-                    ? "bg-[#F59E0B]/20 border-[#F59E0B] text-white"
-                    : "bg-[#181B24] border-[rgba(255,255,255,0.08)] text-[#9CA3AF] hover:text-white"
-                }`}
-              >
-                <span>🪵</span>
-                <span>Raw Material</span>
-              </button>
-            </div>
-          </div>
+        <div>
+          <label
+            htmlFor={descId}
+            className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
+          >
+            Description / Notes
+          </label>
+          <textarea
+            id={descId}
+            name="productDescription"
+            rows={2}
+            placeholder="e.g. Solid Sheesham wood with brass hardware…"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="field-input w-full px-3 py-2 text-xs"
+          />
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            {productType === "FURNITURE" ? (
-              <div>
-                <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-                  Retail Price (₹)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="e.g. 12500"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value === "" ? "" : Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] font-mono focus:outline-none focus:border-[#5E6AD2]"
-                />
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-                  Unit Type
-                </label>
-                <div className="px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#6B7280]">
-                  Standard Raw Unit
-                </div>
-              </div>
-            )}
+        </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-                Stock Quantity
-              </label>
-              <input
-                type="number"
-                min="0"
-                placeholder="e.g. 24"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value === "" ? "" : Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] font-mono focus:outline-none focus:border-[#5E6AD2]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#9CA3AF] mb-1">
-              Description / Notes
-            </label>
-            <textarea
-              rows={2}
-              placeholder="e.g. Solid Sheesham wood with brass accents..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-[#181B24] border border-[rgba(255,255,255,0.08)] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#5E6AD2]"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[rgba(255,255,255,0.06)]">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="px-4 py-2 rounded-lg bg-[#181B24] text-[#9CA3AF] hover:text-white text-xs font-semibold"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="bs-btn-primary px-4 py-2 rounded-lg text-xs font-semibold"
-            >
-              {submitting ? "Saving..." : editingProduct ? "Update Item" : "Create Item"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-[#2B2F38] bg-[#16181C] flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="btn-secondary px-4 py-2 text-xs font-medium cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-primary px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-60"
+          >
+            {submitting ? "Saving…" : editingProduct ? "Update Item" : "Create Item"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }

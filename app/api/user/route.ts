@@ -2,14 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
 import { requireAuth } from "../../../src/lib/auth";
 import { withDbRetry } from "../../../src/lib/dbRetry";
-
-export type UserRole =
-  | "USER"
-  | "EMPLOYEE"
-  | "OWNER"
-  | "SHOPKEEPER"
-  | "LABOUR"
-  | "ADMIN";
+import { Role } from "../../../src/types";
 
 // GET /api/user - List all users or filter by role / search (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function GET(req: NextRequest) {
@@ -92,7 +85,7 @@ export async function POST(req: NextRequest) {
       phone?: string;
       email?: string;
       address?: string;
-      role?: UserRole;
+      role?: Role;
     };
 
     if (!name || typeof name !== "string" || name.trim().length === 0) {

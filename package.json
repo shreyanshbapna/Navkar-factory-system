@@ -12,8 +12,6 @@
   "dependencies": {
     "@prisma/orm-postgres": "8.0.0-rc.20",
     "dotenv": "^18.0.9",
-    "framer-motion": "^14.14.0",
-    "lucide-react": "^1.78.0",
     "next": "16.4.3",
     "next-auth": "^4.24.15",
     "react": "19.3.0",

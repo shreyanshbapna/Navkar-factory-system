@@ -3,6 +3,18 @@ import { db } from "../../../../src/prisma/db";
 import { verifyPassword, hashPassword } from "../../../../src/lib/auth";
 import { OWNER_CONFIG } from "../../../../src/config/owner";
 import { withDbRetry } from "../../../../src/lib/dbRetry";
+import { Role } from "../../../../src/types";
+
+interface LoginUserRecord {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  role: Role;
+  dueAmount: number;
+  password?: string | null;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     // Quick 1-click Demo Role Login
     if (demoRole) {
-      let targetUser: any = null;
+      let targetUser: LoginUserRecord | null = null;
 
       if (demoRole === "OWNER" || identifier?.trim().toLowerCase() === OWNER_CONFIG.email.toLowerCase()) {
         try {
@@ -120,7 +132,7 @@ export async function POST(req: NextRequest) {
     }
 
     const clean = identifier.trim().toLowerCase();
-    let user: any = null;
+    let user: LoginUserRecord | null = null;
 
     try {
       user = await withDbRetry(async () => {

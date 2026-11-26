@@ -1,4 +1,4 @@
-export interface ParsedPaymentDetails {
+interface ParsedPaymentDetails {
   method: string;
   paidAmount: number;
   dueAmount: number;
