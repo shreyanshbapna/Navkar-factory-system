@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useId } from "react";
-import { User, Payment, LabourCharge } from "../types";
+import { User, Payment } from "../types";
 import {
   isPaymentGiven,
   cleanPaymentNote,
@@ -28,7 +28,6 @@ export function KhatabookTab({
 }: {
   users: User[];
   payments: Payment[];
-  labourCharges?: LabourCharge[];
   onOpenLedger: (userId: number) => void;
   onOpenRecordPayment: (preselectUser?: User) => void;
   onOpenAddExpenditure: () => void;
@@ -48,17 +47,9 @@ export function KhatabookTab({
   const getLabourPayable = (u: User): number => u.dueAmount;
 
   const buyersList = users.filter((u) => u.role === "RETAILER" || u.role === "SHOPKEEPER");
-  const totalToCollect = buyersList.reduce(
-    (sum, u) => sum + (u.dueAmount > 0 ? u.dueAmount : 0),
-    0
-  );
   const buyersOwingCount = buyersList.filter((u) => u.dueAmount > 0).length;
 
   const labourList = users.filter((u) => u.role === "LABOUR");
-  const totalToPay = labourList.reduce((sum, u) => {
-    const bal = getLabourPayable(u);
-    return sum + (bal > 0 ? bal : 0);
-  }, 0);
   const labourToPayCount = labourList.filter((u) => getLabourPayable(u) > 0).length;
 
   const filteredParties = users.filter((u) => {
@@ -90,7 +81,6 @@ export function KhatabookTab({
     });
 
   const expenseCategories = ["ALL", ...Array.from(new Set(expenses.map((e) => e.category)))];
-  const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
 
   const filteredExpenses = expenses.filter((e) => {
     if (expenseMethodFilter !== "ALL" && e.method !== expenseMethodFilter) return false;
@@ -149,45 +139,6 @@ export function KhatabookTab({
             <CreditCardIcon className="w-4 h-4" />
             <span>Record Payment</span>
           </button>
-        </div>
-      </div>
-
-      {/* Receivable / Payable / Expenditure Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0">
-        <div className="surface-card p-5 border-l-4 border-l-[#1E3A34]">
-          <span className="text-xs font-medium text-[#8D8A82]">
-            Receivable from Customers
-          </span>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-[#52B79B] tabular-nums mt-1.5">
-            + {formatInr(totalToCollect)}
-          </p>
-          <p className="text-xs text-[#8D8A82] mt-1">
-            Across {buyersOwingCount} {buyersOwingCount === 1 ? "party" : "parties"}
-          </p>
-        </div>
-
-        <div className="surface-card p-5 border-l-4 border-l-[#B45309]">
-          <span className="text-xs font-medium text-[#8D8A82]">
-            Payable to Craftsmen
-          </span>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-[#FBBF24] tabular-nums mt-1.5">
-            - {formatInr(totalToPay)}
-          </p>
-          <p className="text-xs text-[#8D8A82] mt-1">
-            Across {labourToPayCount} {labourToPayCount === 1 ? "craftsman" : "craftsmen"}
-          </p>
-        </div>
-
-        <div className="surface-card p-5 border-l-4 border-l-[#7F1D1D]">
-          <span className="text-xs font-medium text-[#8D8A82]">
-            Total Expenditure
-          </span>
-          <p className="text-2xl sm:text-3xl font-heading font-bold text-[#F87171] tabular-nums mt-1.5">
-            - {formatInr(totalSpent)}
-          </p>
-          <p className="text-xs text-[#8D8A82] mt-1">
-            Across {expenses.length} {expenses.length === 1 ? "entry" : "entries"}
-          </p>
         </div>
       </div>
 

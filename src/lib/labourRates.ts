@@ -2,7 +2,6 @@
 import { LabourCharge } from "../types";
 
 const STORAGE_KEY = "furniture_worker_product_rates_v2";
-export const RATE_LIST_WORK_DATE_ISO = "1970-01-01T00:00:00.000Z";
 
 /**
  * Rate-sheet entries seeded or saved as worker piece-rate templates use an epoch workDate (< year 2000)

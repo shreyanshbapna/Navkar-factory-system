@@ -30,7 +30,7 @@ import { KhatabookTab } from "../src/components/KhatabookTab";
 import { LabourTab } from "../src/components/LabourTab";
 import { ContactsTab } from "../src/components/ContactsTab";
 import { OrderAnalysisBoard } from "../src/components/OrderAnalysisBoard";
-import { AuthModal, AuthForm } from "../src/components/AuthModal";
+import { AuthForm } from "../src/components/AuthModal";
 import { CreateOrderModal } from "../src/components/CreateOrderModal";
 import { RecordPaymentModal } from "../src/components/RecordPaymentModal";
 import { AddExpenditureModal } from "../src/components/AddExpenditureModal";
@@ -50,14 +50,12 @@ type ActiveTab =
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("orders");
-  const [ordersInitialFilter, setOrdersInitialFilter] = useState<string>("ALL");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const { data: session } = useSession();
 
   // Core Data State
@@ -226,13 +224,13 @@ export default function Home() {
     label: string;
     icon: ({ className }: { className?: string }) => React.JSX.Element;
   }> = [
-    { id: "analysis", label: "Analysis Board", icon: TrendingUpIcon },
-    { id: "orders", label: "Orders", icon: ShoppingCartIcon },
-    { id: "products", label: "Products & Stock", icon: PackageIcon },
-    { id: "contacts", label: "Contacts", icon: UsersIcon },
-    { id: "khatabook", label: "Khatabook", icon: BookOpenIcon },
-    { id: "labour", label: "Labour Operations", icon: HammerIcon },
-  ];
+      { id: "analysis", label: "Analysis Board", icon: TrendingUpIcon },
+      { id: "orders", label: "Orders", icon: ShoppingCartIcon },
+      { id: "products", label: "Products & Stock", icon: PackageIcon },
+      { id: "contacts", label: "Contacts", icon: UsersIcon },
+      { id: "khatabook", label: "Khatabook", icon: BookOpenIcon },
+      { id: "labour", label: "Labour Operations", icon: HammerIcon },
+    ];
 
   if (!authChecked) {
     return (
@@ -417,7 +415,6 @@ export default function Home() {
                 type="button"
                 onClick={() => {
                   setActiveTab(item.id);
-                  setOrdersInitialFilter("ALL");
                   setIsMobileNavOpen(false);
                 }}
                 aria-current={isActive ? "page" : undefined}
@@ -442,68 +439,56 @@ export default function Home() {
           })}
         </nav>
 
-        {/* Bottom Identity / Sign In */}
+        {/* Bottom Identity / Sign Out */}
         <div className="p-3 border-t border-[#2B2F38] bg-[#121418]">
-          {currentUser ? (
-            isSidebarCollapsed ? (
-              <div className="flex flex-col items-center gap-2">
-                <div
-                  className="w-8 h-8 rounded-lg bg-[#172B25] border border-[#2B4F45] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0"
-                  title={`${currentUser.name} (Owner)`}
-                >
+          {isSidebarCollapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <div
+                className="w-8 h-8 rounded-lg bg-[#172B25] border border-[#2B4F45] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0"
+                title={`${currentUser.name} (Owner)`}
+              >
+                {currentUser.name.charAt(0).toUpperCase()}
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                className="p-1.5 rounded-lg text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B]"
+                title="Sign out"
+              >
+                <LogOutIcon className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="p-2.5 rounded-lg bg-[#16181C] border border-[#2B2F38] flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[#172B25] border border-[#2B4F45] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0">
                   {currentUser.name.charAt(0).toUpperCase()}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Sign out"
-                  className="p-1.5 rounded-lg text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B]"
-                  title="Sign out"
-                >
-                  <LogOutIcon className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <div className="p-2.5 rounded-lg bg-[#16181C] border border-[#2B2F38] flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#172B25] border border-[#2B4F45] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0">
-                    {currentUser.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#F3F2EE] truncate leading-tight">
-                      {currentUser.name}
-                    </p>
-                    <span className="text-[11px] font-medium text-[#52B79B] block mt-0.5">
-                      {currentUser.role === "OWNER"
-                        ? "Owner"
-                        : currentUser.role === "EMPLOYEE"
-                          ? "Staff"
-                          : currentUser.role}
-                    </span>
-                  </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#F3F2EE] truncate leading-tight">
+                    {currentUser.name}
+                  </p>
+                  <span className="text-[11px] font-medium text-[#52B79B] block mt-0.5">
+                    {currentUser.role === "OWNER"
+                      ? "Owner"
+                      : currentUser.role === "EMPLOYEE"
+                        ? "Staff"
+                        : currentUser.role}
+                  </span>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Sign out"
-                  className="p-1.5 rounded-lg text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B]"
-                  title="Sign out"
-                >
-                  <LogOutIcon className="w-4 h-4" />
-                </button>
               </div>
-            )
-          ) : (
-            <button
-              type="button"
-              onClick={() => setIsAuthModalOpen(true)}
-              className={`w-full btn-primary py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer ${isSidebarCollapsed ? "px-1" : "px-3"
-                }`}
-              title="Owner Sign In"
-            >
-              <span>{isSidebarCollapsed ? "Sign In" : "Owner Sign In"}</span>
-            </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                className="p-1.5 rounded-lg text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B]"
+                title="Sign out"
+              >
+                <LogOutIcon className="w-4 h-4" />
+              </button>
+            </div>
           )}
         </div>
       </aside>
@@ -514,12 +499,13 @@ export default function Home() {
           id="main-content"
           className="flex-1 min-h-0 w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col overflow-y-auto"
         >
-          {activeTab === "analysis" && <OrderAnalysisBoard />}
+          {activeTab === "analysis" && (
+            <OrderAnalysisBoard users={users} payments={payments} />
+          )}
 
           {activeTab === "orders" && (
             <OrdersTab
               orders={orders}
-              initialStatusFilter={ordersInitialFilter}
               onOpenCreateOrder={() => setIsCreateOrderOpen(true)}
               onOpenInvoice={(order) => setInvoiceOrder(order)}
             />
@@ -543,7 +529,6 @@ export default function Home() {
             <KhatabookTab
               users={users}
               payments={payments}
-              labourCharges={labourCharges}
               onOpenLedger={(uId) => setLedgerUserId(uId)}
               onOpenRecordPayment={(preselectUser) => {
                 setPreselectedPaymentUser(preselectUser || null);
@@ -592,17 +577,6 @@ export default function Home() {
       </div>
 
       {/* Modals */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        onAuthenticated={(user) => {
-          setCurrentUser(user);
-          fetchData();
-          addToast(`Signed in as ${user.name}.`, "success");
-          setActiveTab("analysis");
-        }}
-      />
-
       <CreateOrderModal
         isOpen={isCreateOrderOpen}
         onClose={() => setIsCreateOrderOpen(false)}

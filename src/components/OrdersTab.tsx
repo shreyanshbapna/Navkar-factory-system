@@ -14,17 +14,15 @@ const formatInr = (value: number) =>
 
 export function OrdersTab({
   orders,
-  initialStatusFilter = "ALL",
   onOpenCreateOrder,
   onOpenInvoice,
 }: {
   orders: Order[];
-  initialStatusFilter?: string;
   onOpenCreateOrder: () => void;
   onOpenInvoice: (order: Order) => void;
 }) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>(initialStatusFilter);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const searchInputId = useId();
 
   const statusOptions = [

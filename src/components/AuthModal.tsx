@@ -2,17 +2,12 @@
 
 import React, { useState, useId } from "react";
 import { User } from "../types";
-import { AlertCircleIcon, UsersIcon } from "./icons";
-import { ModalShell } from "./ModalShell";
+import { AlertCircleIcon } from "./icons";
 
 export function AuthForm({
   onAuthenticated,
-  onCancel,
-  showCancel = false,
 }: {
   onAuthenticated: (user: User) => void;
-  onCancel?: () => void;
-  showCancel?: boolean;
 }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
@@ -227,22 +222,10 @@ export function AuthForm({
       </div>
 
       <div className="pt-2 flex items-center justify-end gap-2">
-        {showCancel && onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="btn-secondary px-4 py-2 text-xs font-medium cursor-pointer"
-          >
-            Cancel
-          </button>
-        )}
         <button
           type="submit"
           disabled={loading}
-          className={`btn-primary px-5 py-2.5 text-xs font-medium cursor-pointer disabled:opacity-60 ${
-            showCancel ? "" : "w-full"
-          }`}
+          className="btn-primary w-full px-5 py-2.5 text-xs font-medium cursor-pointer disabled:opacity-60"
         >
           {loading
             ? mode === "login"
@@ -254,35 +237,5 @@ export function AuthForm({
         </button>
       </div>
     </form>
-  );
-}
-
-export function AuthModal({
-  isOpen,
-  onClose,
-  onAuthenticated,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onAuthenticated: (user: User) => void;
-}) {
-  return (
-    <ModalShell
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Account Sign In"
-      subtitle="Navkar Factory Showroom & Workshop"
-      icon={<UsersIcon className="w-4 h-4" />}
-      closeLabel="Close sign in dialog"
-    >
-      <AuthForm
-        showCancel
-        onCancel={onClose}
-        onAuthenticated={(user) => {
-          onAuthenticated(user);
-          onClose();
-        }}
-      />
-    </ModalShell>
   );
 }
