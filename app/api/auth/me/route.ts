@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
         phone: user.phone,
         address: user.address,
         role: user.role,
+        ownerId: user.ownerId ?? null,
         dueAmount: user.dueAmount,
       },
     });

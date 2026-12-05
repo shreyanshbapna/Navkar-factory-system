@@ -30,9 +30,10 @@ import { KhatabookTab } from "../src/components/KhatabookTab";
 import { LabourTab } from "../src/components/LabourTab";
 import { ContactsTab } from "../src/components/ContactsTab";
 import { OrderAnalysisBoard } from "../src/components/OrderAnalysisBoard";
-import { AuthModal } from "../src/components/AuthModal";
+import { AuthModal, AuthForm } from "../src/components/AuthModal";
 import { CreateOrderModal } from "../src/components/CreateOrderModal";
 import { RecordPaymentModal } from "../src/components/RecordPaymentModal";
+import { AddExpenditureModal } from "../src/components/AddExpenditureModal";
 import { AddProductModal } from "../src/components/AddProductModal";
 import { AddUserModal } from "../src/components/AddUserModal";
 import { AddLabourChargeModal } from "../src/components/AddLabourChargeModal";
@@ -55,6 +56,7 @@ export default function Home() {
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const { data: session } = useSession();
 
@@ -68,6 +70,7 @@ export default function Home() {
   // Modals State
   const [isCreateOrderOpen, setIsCreateOrderOpen] = useState(false);
   const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
+  const [isAddExpenditureOpen, setIsAddExpenditureOpen] = useState(false);
   const [preselectedPaymentUser, setPreselectedPaymentUser] = useState<User | null>(null);
 
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
@@ -112,7 +115,7 @@ export default function Home() {
   }, [isMobileNavOpen]);
 
   const loadRoleData = useCallback(async (user: User | null) => {
-    if (!user) {
+    if (!user || user.role !== "OWNER") {
       setOrders([]);
       setUsers([]);
       setPayments([]);
@@ -121,64 +124,66 @@ export default function Home() {
     }
 
     try {
-      const promises: Promise<void>[] = [];
-
-      promises.push(
+      await Promise.all([
         fetch("/api/order")
           .then((r) => (r.ok ? r.json() : null))
           .then((d) => {
             if (d?.data) setOrders(d.data);
           })
-          .catch(() => {})
-      );
-
-      if (
-        user.role === "OWNER" ||
-        user.role === "ADMIN" ||
-        user.role === "USER" ||
-        user.role === "SHOPKEEPER"
-      ) {
-        promises.push(
-          fetch("/api/payment")
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d) => {
-              if (d?.data) setPayments(d.data);
-            })
-            .catch(() => {})
-        );
-      }
-
-      if (
-        user.role === "OWNER" ||
-        user.role === "EMPLOYEE" ||
-        user.role === "ADMIN"
-      ) {
-        promises.push(
-          fetch("/api/labour-charge")
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d) => {
-              if (d?.data) setLabourCharges(d.data);
-            })
-            .catch(() => {})
-        );
-      }
-
-      if (user.role === "OWNER" || user.role === "ADMIN") {
-        promises.push(
-          fetch("/api/user")
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d) => {
-              if (d?.data) setUsers(d.data);
-            })
-            .catch(() => {})
-        );
-      }
-
-      await Promise.all(promises);
+          .catch(() => { }),
+        fetch("/api/payment")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.data) setPayments(d.data);
+          })
+          .catch(() => { }),
+        fetch("/api/labour-charge")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.data) setLabourCharges(d.data);
+          })
+          .catch(() => { }),
+        fetch("/api/user")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.data) setUsers(d.data);
+          })
+          .catch(() => { }),
+      ]);
     } catch (err: unknown) {
       console.error("Error loading role data:", err);
     }
   }, []);
+
+  const fetchData = useCallback(async () => {
+    try {
+      const authRes = await fetch("/api/auth/me");
+      const authJson = authRes.ok ? await authRes.json() : null;
+
+      if (!authJson?.user) {
+        setCurrentUser(null);
+        setProducts([]);
+        loadRoleData(null);
+        return;
+      }
+
+      setCurrentUser(authJson.user);
+
+      const prodPromise = fetch("/api/product")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.data) setProducts(d.data);
+          else setProducts([]);
+        })
+        .catch(() => { });
+
+      await Promise.all([prodPromise, loadRoleData(authJson.user)]);
+    } catch (err: unknown) {
+      console.error("Error loading initial data:", err);
+    } finally {
+      setAuthChecked(true);
+    }
+  }, [loadRoleData]);
 
   useEffect(() => {
     if (session?.user && !currentUser) {
@@ -194,35 +199,13 @@ export default function Home() {
         email: nextAuthUser.email || null,
         phone: null,
         address: null,
-        role: nextAuthUser.role || "USER",
+        role: nextAuthUser.role || "OWNER",
         dueAmount: 0,
       };
       setCurrentUser(u);
-      loadRoleData(u);
+      fetchData();
     }
-  }, [session, currentUser, loadRoleData]);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const [prodRes, authRes] = await Promise.all([
-        fetch("/api/product"),
-        fetch("/api/auth/me"),
-      ]);
-
-      const prodJson = prodRes.ok ? await prodRes.json() : null;
-      const authJson = authRes.ok ? await authRes.json() : null;
-
-      if (prodJson?.data) setProducts(prodJson.data);
-      if (authJson?.user) {
-        setCurrentUser(authJson.user);
-        await loadRoleData(authJson.user);
-      } else {
-        setCurrentUser(null);
-      }
-    } catch (err: unknown) {
-      console.error("Error loading initial data:", err);
-    }
-  }, [loadRoleData]);
+  }, [session, currentUser, fetchData]);
 
   useEffect(() => {
     fetchData();
@@ -232,6 +215,7 @@ export default function Home() {
     await fetch("/api/auth/logout", { method: "POST" });
     await signOut({ redirect: false });
     setCurrentUser(null);
+    setProducts([]);
     loadRoleData(null);
     setActiveTab("orders");
     addToast("Signed out.", "info");
@@ -249,6 +233,52 @@ export default function Home() {
     { id: "khatabook", label: "Khatabook", icon: BookOpenIcon },
     { id: "labour", label: "Labour Operations", icon: HammerIcon },
   ];
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-[#0E0F11] text-[#F3F2EE] flex items-center justify-center p-6">
+        <div className="flex items-center gap-3 text-sm text-[#8D8A82]">
+          <span
+            className="w-4 h-4 border-2 border-[#52B79B] border-t-transparent rounded-full animate-spin"
+            aria-hidden="true"
+          />
+          <span>Loading workspace…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-[#0E0F11] text-[#F3F2EE] flex items-center justify-center p-4 sm:p-6">
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+        <div className="w-full max-w-md surface-card overflow-hidden shadow-2xl">
+          <div className="px-5 py-4 border-b border-[#2B2F38] bg-[#1E2127] flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#2B6E5C] text-white flex items-center justify-center font-heading font-bold text-sm shrink-0">
+              NF
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-base font-semibold text-[#F3F2EE] tracking-tight">
+                Navkar Factory
+              </h1>
+              <p className="text-xs text-[#8D8A82]">
+                Sign in with your email ID and password
+              </p>
+            </div>
+          </div>
+
+          <AuthForm
+            onAuthenticated={(user) => {
+              setCurrentUser(user);
+              fetchData();
+              addToast(`Signed in as ${user.name}.`, "success");
+              setActiveTab("analysis");
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#1E2127] text-[#F3F2EE] flex flex-col md:flex-row">
@@ -304,24 +334,21 @@ export default function Home() {
       {/* Left Sidebar Navigation */}
       <aside
         aria-label="Primary navigation"
-        className={`fixed md:sticky top-0 left-0 z-50 md:z-30 h-screen bg-[#16181C] border-r border-[#2B2F38] flex flex-col justify-between shrink-0 overscroll-contain transition-[width,transform] duration-200 ease-out print:hidden ${
-          isMobileNavOpen
-            ? "translate-x-0 w-64 shadow-xl"
-            : "-translate-x-full md:translate-x-0"
-        } ${isSidebarCollapsed ? "md:w-[72px]" : "md:w-64"}`}
+        className={`fixed md:sticky top-0 left-0 z-50 md:z-30 h-screen bg-[#16181C] border-r border-[#2B2F38] flex flex-col justify-between shrink-0 overscroll-contain transition-[width,transform] duration-200 ease-out print:hidden ${isMobileNavOpen
+          ? "translate-x-0 w-64 shadow-xl"
+          : "-translate-x-full md:translate-x-0"
+          } ${isSidebarCollapsed ? "md:w-[72px]" : "md:w-64"}`}
       >
         {/* Brand Header */}
         <div
-          className={`p-4 border-b border-[#2B2F38] flex ${
-            isSidebarCollapsed
-              ? "md:flex-col md:items-center md:gap-2.5 justify-between items-center"
-              : "items-center justify-between"
-          }`}
+          className={`p-4 border-b border-[#2B2F38] flex ${isSidebarCollapsed
+            ? "md:flex-col md:items-center md:gap-2.5 justify-between items-center"
+            : "items-center justify-between"
+            }`}
         >
           <div
-            className={`flex items-center gap-3 min-w-0 ${
-              isSidebarCollapsed ? "md:justify-center md:w-full" : ""
-            }`}
+            className={`flex items-center gap-3 min-w-0 ${isSidebarCollapsed ? "md:justify-center md:w-full" : ""
+              }`}
           >
             <button
               type="button"
@@ -395,20 +422,17 @@ export default function Home() {
                 }}
                 aria-current={isActive ? "page" : undefined}
                 title={item.label}
-                className={`w-full flex items-center rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
-                  isSidebarCollapsed
-                    ? "md:justify-center p-2.5"
-                    : "gap-3 px-3 py-2.5"
-                } ${
-                  isActive
+                className={`w-full flex items-center rounded-lg text-sm font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${isSidebarCollapsed
+                  ? "md:justify-center p-2.5"
+                  : "gap-3 px-3 py-2.5"
+                  } ${isActive
                     ? "bg-[#172B25] text-[#52B79B] font-semibold"
                     : "text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#252931]"
-                }`}
+                  }`}
               >
                 <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive ? "text-[#52B79B]" : "text-[#8D8A82]"
-                  }`}
+                  className={`w-4 h-4 shrink-0 ${isActive ? "text-[#52B79B]" : "text-[#8D8A82]"
+                    }`}
                 />
                 {!isSidebarCollapsed && (
                   <span className="flex-1 text-left truncate">{item.label}</span>
@@ -450,7 +474,11 @@ export default function Home() {
                       {currentUser.name}
                     </p>
                     <span className="text-[11px] font-medium text-[#52B79B] block mt-0.5">
-                      Owner
+                      {currentUser.role === "OWNER"
+                        ? "Owner"
+                        : currentUser.role === "EMPLOYEE"
+                          ? "Staff"
+                          : currentUser.role}
                     </span>
                   </div>
                 </div>
@@ -470,9 +498,8 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setIsAuthModalOpen(true)}
-              className={`w-full btn-primary py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer ${
-                isSidebarCollapsed ? "px-1" : "px-3"
-              }`}
+              className={`w-full btn-primary py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer ${isSidebarCollapsed ? "px-1" : "px-3"
+                }`}
               title="Owner Sign In"
             >
               <span>{isSidebarCollapsed ? "Sign In" : "Owner Sign In"}</span>
@@ -522,6 +549,7 @@ export default function Home() {
                 setPreselectedPaymentUser(preselectUser || null);
                 setIsRecordPaymentOpen(true);
               }}
+              onOpenAddExpenditure={() => setIsAddExpenditureOpen(true)}
             />
           )}
 
@@ -569,10 +597,9 @@ export default function Home() {
         onClose={() => setIsAuthModalOpen(false)}
         onAuthenticated={(user) => {
           setCurrentUser(user);
-          loadRoleData(user);
+          fetchData();
           addToast(`Signed in as ${user.name}.`, "success");
-          if (user.role === "USER" || user.role === "EMPLOYEE") setActiveTab("orders");
-          else setActiveTab("analysis");
+          setActiveTab("analysis");
         }}
       />
 
@@ -601,6 +628,16 @@ export default function Home() {
         users={users}
         preselectedUser={preselectedPaymentUser}
         onPaymentRecorded={(msg) => {
+          addToast(msg, "success");
+          fetchData();
+        }}
+      />
+
+      <AddExpenditureModal
+        isOpen={isAddExpenditureOpen}
+        onClose={() => setIsAddExpenditureOpen(false)}
+        users={users}
+        onExpenditureRecorded={(msg) => {
           addToast(msg, "success");
           fetchData();
         }}
@@ -644,6 +681,7 @@ export default function Home() {
         }}
         users={users}
         products={products}
+        labourCharges={labourCharges}
         initialLabourId={labourModalDefaults?.labourId}
         initialProductId={labourModalDefaults?.productId}
         onChargeLogged={(msg) => {

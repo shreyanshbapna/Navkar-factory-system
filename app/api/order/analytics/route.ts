@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
-import { requireAuth } from "../../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../../src/lib/auth";
+import { isRateSheetCharge } from "../../../../src/lib/labourRates";
 import { MonthData, BuyerPerformance, ChannelMetrics } from "../../../../src/types";
 
 const MONTH_NAMES = [
@@ -16,8 +17,9 @@ const FULL_MONTH_NAMES = [
 // GET /api/order/analytics - Retail vs Shopkeeper Sales & Expenditure Intelligence (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { searchParams } = new URL(req.url);
     const now = new Date();
@@ -25,22 +27,22 @@ export async function GET(req: NextRequest) {
     const currentMonth = now.getMonth(); // 0 to 11
     const targetYear = parseInt(searchParams.get("year") || "") || currentYear;
 
-    const [orders, labourCharges] = await Promise.all([
+    const [orders, allLabourCharges] = await Promise.all([
       db.orm.public.Order
+        .where({ ownerId })
         .include("user")
         .include("items", (items) => items.include("product"))
         .orderBy((o) => o.createdAt.desc())
         .all(),
       db.orm.public.LabourCharge
+        .where({ ownerId })
         .include("labour")
         .include("product")
         .orderBy((c) => c.workDate.desc())
         .all(),
     ]);
+    const labourCharges = allLabourCharges.filter((c) => !isRateSheetCharge(c));
 
-    const nonCancelled = orders.filter((o) => o.status !== "CANCELLED");
-
-    // Helper to extract safe Date from Prisma 8 Temporal object or string
     const getOrderDate = (order: { createdAt?: unknown }) => {
       if (!order.createdAt) return new Date();
       const str = String(order.createdAt);
@@ -57,7 +59,6 @@ export async function GET(req: NextRequest) {
 
     const isShopkeeper = (role?: string) => role === "SHOPKEEPER";
 
-    // 1. THIS MONTH ANALYSIS (Current month)
     let thisMonthTotalRevenue = 0;
     let thisMonthTotalOrders = 0;
     let thisMonthTotalUnits = 0;
@@ -73,7 +74,6 @@ export async function GET(req: NextRequest) {
     const thisMonthRetailBuyers = new Set<number>();
     const thisMonthShopkeeperBuyers = new Set<number>();
 
-    // 2. FULL YEAR ANALYSIS (12 Months Jan - Dec)
     const monthlyBreakdown: MonthData[] = MONTH_NAMES.map((name, idx) => ({
       monthIndex: idx,
       monthName: name,
@@ -91,7 +91,6 @@ export async function GET(req: NextRequest) {
       netProfit: 0,
     }));
 
-    // 3. OVERALL & BUYER AGGREGATION
     let overallTotalRevenue = 0;
     let overallTotalUnits = 0;
 
@@ -107,11 +106,11 @@ export async function GET(req: NextRequest) {
 
     const buyerStats = new Map<number, BuyerPerformance>();
 
-    for (const order of nonCancelled) {
+    for (const order of orders) {
       const orderDate = getOrderDate(order);
       const orderYear = orderDate.getFullYear();
       const orderMonth = orderDate.getMonth();
-      const userRole = order.user?.role || "USER";
+      const userRole = order.user?.role || "RETAILER";
       const shopkeeper = isShopkeeper(userRole);
 
       let orderUnits = 0;
@@ -141,7 +140,7 @@ export async function GET(req: NextRequest) {
           userId: order.userId,
           name: order.user?.name || `Customer #${order.userId}`,
           phone: order.user?.phone || null,
-          role: userRole as "USER" | "SHOPKEEPER",
+          role: userRole as "RETAILER" | "SHOPKEEPER",
           totalSpent: 0,
           ordersCount: 0,
           unitsPurchased: 0,
@@ -402,7 +401,7 @@ export async function GET(req: NextRequest) {
         },
         overall: {
           totalRevenue: overallTotalRevenue,
-          totalOrdersCount: nonCancelled.length,
+          totalOrdersCount: orders.length,
           totalUnitsSold: overallTotalUnits,
           retail: overallRetailMetrics,
           shopkeeper: overallShopkeeperMetrics,

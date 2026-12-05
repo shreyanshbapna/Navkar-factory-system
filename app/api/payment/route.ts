@@ -1,30 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
-import { requireAuth } from "../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../src/lib/auth";
 import { withDbRetry } from "../../../src/lib/dbRetry";
 import { PaymentMethod } from "../../../src/types";
 
-// GET /api/payment - List all payments or filter by customer (userId) (RBAC protected)
+// GET /api/payment - List payments belonging to current owner workspace
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth(req);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
-    const currentUser = auth.user;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { searchParams } = new URL(req.url);
     const userIdParam = searchParams.get("userId");
 
     let payments = await withDbRetry(async () =>
       await db.orm.public.Payment
+        .where({ ownerId })
         .include("user")
         .orderBy((p) => p.paidAt.desc())
         .all()
     );
 
-    // RBAC: Buyers/Customers only see their own payment history
-    if (currentUser.role === "USER" || currentUser.role === "SHOPKEEPER") {
-      payments = payments.filter((p) => p.userId === currentUser.id);
-    } else if (userIdParam) {
+    if (userIdParam) {
       const uId = Number(userIdParam);
       if (Number.isInteger(uId) && uId > 0) {
         payments = payments.filter((p) => p.userId === uId);
@@ -44,31 +42,56 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/payment - Record a payment and update customer due balance (RBAC: OWNER, ADMIN only)
+// POST /api/payment - Record a received payment or an expenditure entry
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const body = await req.json();
-    const { amount, userId, method, note, type = "RECEIVED" } = body as {
+    const {
+      amount,
+      userId,
+      method,
+      note,
+      type = "RECEIVED",
+      expenseDetail,
+      expenseType,
+    } = body as {
       amount?: number;
       userId?: number;
       method?: PaymentMethod;
       note?: string;
-      type?: "RECEIVED" | "GIVEN";
+      type?: "RECEIVED" | "GIVEN" | "EXPENSE";
+      expenseDetail?: string;
+      expenseType?: string;
     };
 
-    if (!userId || !Number.isInteger(userId) || userId <= 0) {
+    const isExpense = type === "EXPENSE";
+    const resolvedTargetUserId = isExpense && !userId ? auth.user.id : userId;
+
+    if (
+      !resolvedTargetUserId ||
+      !Number.isInteger(resolvedTargetUserId) ||
+      resolvedTargetUserId <= 0
+    ) {
       return NextResponse.json(
-        { message: "A valid userId is required" },
+        { message: "A valid party/userId is required" },
+        { status: 400 }
+      );
+    }
+
+    if (isExpense && (!expenseDetail || !expenseDetail.trim())) {
+      return NextResponse.json(
+        { message: "Expenditure detail is required" },
         { status: 400 }
       );
     }
 
     if (!amount || typeof amount !== "number" || amount <= 0) {
       return NextResponse.json(
-        { message: "Payment amount must be greater than 0" },
+        { message: "Amount must be greater than 0" },
         { status: 400 }
       );
     }
@@ -82,42 +105,53 @@ export async function POST(req: NextRequest) {
     }
 
     const paymentRecord = await db.transaction(async (tx) => {
-      const user = await tx.orm.public.User.where({ id: userId }).first();
+      const user = await tx.orm.public.User.where({ id: resolvedTargetUserId }).first();
 
-      if (!user) {
+      if (!user || (user.ownerId !== ownerId && user.id !== ownerId)) {
         throw new Error("USER_NOT_FOUND");
       }
 
-      // Update customer / party due balance based on whether payment was received or given
-      let newDue = user.dueAmount;
       const roundedAmount = Math.round(amount);
+      let newDue = user.dueAmount;
 
-      if (type === "GIVEN") {
-        // If giving money to labour, it settles their pending wages
+      if (isExpense) {
+        if (user.role === "LABOUR") {
+          newDue = user.dueAmount - roundedAmount;
+        }
+      } else if (type === "GIVEN") {
         if (user.role === "LABOUR") {
           newDue = user.dueAmount - roundedAmount;
         } else {
-          // If giving cash / credit advance to a customer, their due balance increases
           newDue = user.dueAmount + roundedAmount;
         }
       } else {
-        // RECEIVED: Buyer paid us money, so their due balance decreases
+        // RECEIVED: Party paid us money, so their due balance decreases
         newDue = user.dueAmount - roundedAmount;
       }
 
-      await tx.orm.public.User.where({ id: userId }).update({
-        dueAmount: newDue,
-      });
+      if (newDue !== user.dueAmount) {
+        await tx.orm.public.User.where({ id: resolvedTargetUserId }).update({
+          dueAmount: newDue,
+        });
+      }
 
-      const formattedNote =
-        type === "GIVEN"
-          ? note?.trim()
-            ? `[Paid / Given] ${note.trim()}`
-            : "[Paid / Given to Party]"
-          : note?.trim() || null;
+      let formattedNote: string | null = note?.trim() || null;
+      if (isExpense) {
+        const cleanType = (expenseType?.trim() || "Other").replace(/[|\]]/g, "");
+        const cleanDetail = expenseDetail!.trim();
+        const extraNote = note?.trim();
+        formattedNote = extraNote
+          ? `[EXPENSE|${cleanType}] ${cleanDetail} — ${extraNote}`
+          : `[EXPENSE|${cleanType}] ${cleanDetail}`;
+      } else if (type === "GIVEN") {
+        formattedNote = note?.trim()
+          ? `[Paid / Given] ${note.trim()}`
+          : "[Paid / Given to Party]";
+      }
 
       const payment = await tx.orm.public.Payment.create({
-        userId,
+        ownerId,
+        userId: resolvedTargetUserId,
         amount: roundedAmount,
         method,
         note: formattedNote,
@@ -132,7 +166,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        message: "Payment recorded successfully",
+        message: isExpense
+          ? "Expenditure recorded successfully"
+          : "Payment recorded successfully",
         data: paymentRecord,
       },
       { status: 201 }

@@ -143,11 +143,12 @@ export function AddUserModal({
           <span className="block text-xs font-medium text-[#B8B5AD] mb-1.5">
             Account Type *
           </span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
-              { id: "USER", label: "Retailer" },
+              { id: "RETAILER", label: "Retailer" },
               { id: "SHOPKEEPER", label: "Shopkeeper" },
               { id: "LABOUR", label: "Craftsman" },
+              { id: "EMPLOYEE", label: "Employee" },
             ].map((r) => (
               <button
                 key={r.id}

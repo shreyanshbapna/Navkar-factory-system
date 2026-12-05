@@ -7,6 +7,8 @@ import {
   getWorkerProductRate,
   setWorkerProductRate,
   getDefaultWorkerPieceRate,
+  buildWorkerRateLookup,
+  isRateSheetCharge,
 } from "../lib/labourRates";
 import { isRawMaterialProduct } from "../lib/productUtils";
 import { ModalShell } from "./ModalShell";
@@ -68,8 +70,11 @@ export function LabourTab({
 
   const labourWorkers = users.filter((u) => u.role === "LABOUR");
   const furnitureProducts = products.filter((p) => !isRawMaterialProduct(p));
+  const dbRatesMap = buildWorkerRateLookup(labourCharges);
 
-  const filteredCharges = labourCharges.filter((c) => {
+  const productionLogs = labourCharges.filter((c) => !isRateSheetCharge(c));
+
+  const filteredCharges = productionLogs.filter((c) => {
     if (selectedWorker !== "ALL" && c.labourId.toString() !== selectedWorker) return false;
     if (selectedProduct !== "ALL" && c.productId.toString() !== selectedProduct) return false;
     if (search.trim()) {
@@ -104,7 +109,8 @@ export function LabourTab({
           p.id,
           existingWorker.name,
           p.price || 10000,
-          p.category || ""
+          p.category || "",
+          dbRatesMap
         );
       });
       setCreateWorkerRates(initialRates);
@@ -285,7 +291,7 @@ export function LabourTab({
               : "bg-[#16181C] text-[#B8B5AD] border border-[#2B2F38] hover:bg-[#252931]"
           }`}
         >
-          Daily Production Logs ({labourCharges.length})
+          Daily Production Logs ({productionLogs.length})
         </button>
 
         <button
@@ -497,7 +503,8 @@ export function LabourTab({
                         product.id,
                         activeWorkerObj.name,
                         product.price || 10000,
-                        product.category || ""
+                        product.category || "",
+                        dbRatesMap
                       );
 
                       return (
@@ -633,7 +640,8 @@ export function LabourTab({
                         p.id,
                         worker.name,
                         p.price || 10000,
-                        p.category || ""
+                        p.category || "",
+                        dbRatesMap
                       );
                     });
                     setCreateWorkerRates(initialRates);

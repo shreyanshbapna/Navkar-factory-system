@@ -1,11 +1,10 @@
 // use prisma-8
 enum Role {
-  USER
-  EMPLOYEE
   OWNER
+  EMPLOYEE
   LABOUR
   SHOPKEEPER
-  ADMIN
+  RETAILER
 }
 
 enum MethodType {
@@ -17,20 +16,18 @@ enum MethodType {
 
 enum OrderStatus {
   PENDING
-  IN_PRODUCTION
-  READY
   DELIVERED
-  CANCELLED
 }
 
 model User {
   id            Int            @id @default(autoincrement())
   name          String
-  phone         String?        @unique
+  phone         String?
   address       String?
   email         String?        @unique
   password      String?
   role          Role
+  ownerId       Int?
   dueAmount     Int            @default(0)
   orders        Order[]
   labourCharges LabourCharge[]
@@ -41,6 +38,7 @@ model User {
 
 model Payment {
   id        Int      @id @default(autoincrement())
+  ownerId   Int
   userId    Int
   amount    Int
   method    MethodType  // cash, UPI, etc.
@@ -51,6 +49,7 @@ model Payment {
 
 model Product {
   id            Int            @id @default(autoincrement())
+  ownerId       Int
   name          String
   category      String?
   price         Int?           @default(0)
@@ -65,6 +64,7 @@ model Product {
 
 model Order {
   id              Int         @id @default(autoincrement())
+  ownerId         Int
   userId          Int
   status          OrderStatus @default(PENDING)
   totalAmount     Int
@@ -88,6 +88,7 @@ model OrderItem {
 
 model LabourCharge {
   id           Int      @id @default(autoincrement())
+  ownerId      Int
   productId    Int
   labourId     Int
   chargeAmount Int

@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useId } from "react";
-import { User, Product } from "../types";
+import { User, Product, LabourCharge } from "../types";
 import { HammerIcon, AlertCircleIcon, SearchIcon } from "./icons";
-import { getWorkerProductRate } from "../lib/labourRates";
+import { getWorkerProductRate, buildWorkerRateLookup } from "../lib/labourRates";
 import { isRawMaterialProduct } from "../lib/productUtils";
 import { ModalShell } from "./ModalShell";
 
@@ -19,6 +19,7 @@ export function AddLabourChargeModal({
   onClose,
   users,
   products,
+  labourCharges = [],
   onChargeLogged,
   initialLabourId,
   initialProductId,
@@ -27,12 +28,14 @@ export function AddLabourChargeModal({
   onClose: () => void;
   users: User[];
   products: Product[];
+  labourCharges?: LabourCharge[];
   onChargeLogged: (msg: string) => void;
   initialLabourId?: number;
   initialProductId?: number;
 }) {
   const labourWorkers = users.filter((u) => u.role === "LABOUR");
   const furnitureProducts = products.filter((p) => !isRawMaterialProduct(p));
+  const dbRatesMap = buildWorkerRateLookup(labourCharges);
 
   const [workDate, setWorkDate] = useState<string>("");
   const [labourId, setLabourId] = useState<number | "">("");
@@ -113,7 +116,8 @@ export function AddLabourChargeModal({
           selectedProduct.id,
           selectedWorker.name,
           selectedProduct.price || 10000,
-          selectedProduct.category || ""
+          selectedProduct.category || "",
+          dbRatesMap
         )
       : 1200;
 

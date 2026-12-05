@@ -1,24 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
-import { requireAuth } from "../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../src/lib/auth";
+import { isRateSheetCharge } from "../../../src/lib/labourRates";
 
 // GET /api/dashboard - Aggregate KPI metrics & recent activity (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
-    const [users, products, orders, payments, labourCharges] = await Promise.all([
-      db.orm.public.User.all(),
-      db.orm.public.Product.all(),
-      db.orm.public.Order.include("user").orderBy((o) => o.createdAt.desc()).all(),
-      db.orm.public.Payment.include("user").orderBy((p) => p.paidAt.desc()).all(),
-      db.orm.public.LabourCharge.include("labour").include("product").orderBy((c) => c.workDate.desc()).all(),
+    const [users, products, orders, payments, allLabourCharges] = await Promise.all([
+      db.orm.public.User.where({ ownerId }).all(),
+      db.orm.public.Product.where({ ownerId }).all(),
+      db.orm.public.Order.where({ ownerId }).include("user").orderBy((o) => o.createdAt.desc()).all(),
+      db.orm.public.Payment.where({ ownerId }).include("user").orderBy((p) => p.paidAt.desc()).all(),
+      db.orm.public.LabourCharge.where({ ownerId }).include("labour").include("product").orderBy((c) => c.workDate.desc()).all(),
     ]);
+    const labourCharges = allLabourCharges.filter((c) => !isRateSheetCharge(c));
 
     // Financial Metrics
-    const nonCancelledOrders = orders.filter((o) => o.status !== "CANCELLED");
-    const totalRevenue = nonCancelledOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+    const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
     const totalDueAmount = users.reduce((sum, u) => sum + (u.dueAmount > 0 ? u.dueAmount : 0), 0);
     const totalPayments = payments.reduce((sum, p) => sum + p.amount, 0);
     const totalLabourCharges = labourCharges.reduce((sum, c) => sum + c.chargeAmount, 0);
@@ -32,16 +34,10 @@ export async function GET(req: NextRequest) {
     // Status breakdown
     const orderStatusCounts = {
       PENDING: orders.filter((o) => o.status === "PENDING").length,
-      IN_PRODUCTION: orders.filter((o) => o.status === "IN_PRODUCTION").length,
-      READY: orders.filter((o) => o.status === "READY").length,
       DELIVERED: orders.filter((o) => o.status === "DELIVERED").length,
-      CANCELLED: orders.filter((o) => o.status === "CANCELLED").length,
     };
 
-    const activeOrdersCount =
-      orderStatusCounts.PENDING +
-      orderStatusCounts.IN_PRODUCTION +
-      orderStatusCounts.READY;
+    const activeOrdersCount = orderStatusCounts.PENDING;
 
     // Top Debtors / Highest Due Customers
     const topDueCustomers = users

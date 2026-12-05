@@ -359,7 +359,7 @@ export function InvoiceModal({
         </div>
 
         {/* Update Order Due & Sync Customer Amount */}
-        {order.status !== "CANCELLED" && isEditingDue && (
+        {isEditingDue && (
           <form
             onSubmit={handleSaveDue}
             className="p-4 rounded-xl bg-[#1E2127] border border-[#2B2F38] space-y-3 no-print"
@@ -492,7 +492,7 @@ export function InvoiceModal({
               <option value="DELIVERED">DELIVERED</option>
             </select>
 
-            {order.status !== "CANCELLED" && !isEditingDue && (
+            {!isEditingDue && (
               <button
                 type="button"
                 onClick={handleOpenDueEditor}

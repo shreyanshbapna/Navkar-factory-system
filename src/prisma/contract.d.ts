@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'2959d2d6bbf406b3531d2a282c791cfbd81bcff3d555889df64f83c55b950d5b'>;
+  StorageHashBase<'0f380a1686b0f31bc6968808394b090f78ba57ca0aff25d3e119412f5343043c'>;
 export type ExecutionHash =
   ExecutionHashBase<'91ff78ae99b08024aea2330101ca2ede817843423284eef6b8464b446421e521'>;
 export type ProfileHash =
@@ -241,10 +241,16 @@ type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
+      readonly Expenditure: {
+        readonly method: {
+          readonly output: 'CASH' | 'UPI' | 'CARD' | 'CHEQUE';
+          readonly input: 'CASH' | 'UPI' | 'CARD' | 'CHEQUE';
+        };
+      };
       readonly Order: {
         readonly status: {
-          readonly output: 'PENDING' | 'IN_PRODUCTION' | 'READY' | 'DELIVERED' | 'CANCELLED';
-          readonly input: 'PENDING' | 'IN_PRODUCTION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+          readonly output: 'PENDING' | 'DELIVERED';
+          readonly input: 'PENDING' | 'DELIVERED';
         };
       };
       readonly Payment: {
@@ -255,8 +261,8 @@ type FieldTypeOverrides = {
       };
       readonly User: {
         readonly role: {
-          readonly output: 'USER' | 'EMPLOYEE' | 'OWNER' | 'LABOUR' | 'SHOPKEEPER' | 'ADMIN';
-          readonly input: 'USER' | 'EMPLOYEE' | 'OWNER' | 'LABOUR' | 'SHOPKEEPER' | 'ADMIN';
+          readonly output: 'OWNER' | 'EMPLOYEE' | 'LABOUR' | 'SHOPKEEPER' | 'RETAILER';
+          readonly input: 'OWNER' | 'EMPLOYEE' | 'LABOUR' | 'SHOPKEEPER' | 'RETAILER';
         };
       };
     };
@@ -278,10 +284,16 @@ export type FieldInputTypes = FieldTypesFromDomain<
 >;
 type ColumnTypeOverrides = {
   readonly public: {
+    readonly Expenditure: {
+      readonly method: {
+        readonly output: 'CASH' | 'UPI' | 'CARD' | 'CHEQUE';
+        readonly input: 'CASH' | 'UPI' | 'CARD' | 'CHEQUE';
+      };
+    };
     readonly Order: {
       readonly status: {
-        readonly output: 'PENDING' | 'IN_PRODUCTION' | 'READY' | 'DELIVERED' | 'CANCELLED';
-        readonly input: 'PENDING' | 'IN_PRODUCTION' | 'READY' | 'DELIVERED' | 'CANCELLED';
+        readonly output: 'PENDING' | 'DELIVERED';
+        readonly input: 'PENDING' | 'DELIVERED';
       };
     };
     readonly Payment: {
@@ -292,8 +304,8 @@ type ColumnTypeOverrides = {
     };
     readonly User: {
       readonly role: {
-        readonly output: 'USER' | 'EMPLOYEE' | 'OWNER' | 'LABOUR' | 'SHOPKEEPER' | 'ADMIN';
-        readonly input: 'USER' | 'EMPLOYEE' | 'OWNER' | 'LABOUR' | 'SHOPKEEPER' | 'ADMIN';
+        readonly output: 'OWNER' | 'EMPLOYEE' | 'LABOUR' | 'SHOPKEEPER' | 'RETAILER';
+        readonly input: 'OWNER' | 'EMPLOYEE' | 'LABOUR' | 'SHOPKEEPER' | 'RETAILER';
       };
     };
   };
@@ -314,10 +326,23 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Expenditure = {
+    amount: FieldOutputTypes['public']['Expenditure']['amount'];
+    createdAt: FieldOutputTypes['public']['Expenditure']['createdAt'];
+    detail: FieldOutputTypes['public']['Expenditure']['detail'];
+    id: FieldOutputTypes['public']['Expenditure']['id'];
+    method: FieldOutputTypes['public']['Expenditure']['method'];
+    note: FieldOutputTypes['public']['Expenditure']['note'];
+    ownerId: FieldOutputTypes['public']['Expenditure']['ownerId'];
+    spentAt: FieldOutputTypes['public']['Expenditure']['spentAt'];
+    type: FieldOutputTypes['public']['Expenditure']['type'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_LabourCharge = {
     chargeAmount: FieldOutputTypes['public']['LabourCharge']['chargeAmount'];
     id: FieldOutputTypes['public']['LabourCharge']['id'];
     labourId: FieldOutputTypes['public']['LabourCharge']['labourId'];
+    ownerId: FieldOutputTypes['public']['LabourCharge']['ownerId'];
     productId: FieldOutputTypes['public']['LabourCharge']['productId'];
     workDate: FieldOutputTypes['public']['LabourCharge']['workDate'];
     labour: public_User;
@@ -327,6 +352,7 @@ export namespace Models {
   export type public_Order = {
     createdAt: FieldOutputTypes['public']['Order']['createdAt'];
     id: FieldOutputTypes['public']['Order']['id'];
+    ownerId: FieldOutputTypes['public']['Order']['ownerId'];
     paymentMethod: FieldOutputTypes['public']['Order']['paymentMethod'];
     shippingAddress: FieldOutputTypes['public']['Order']['shippingAddress'];
     status: FieldOutputTypes['public']['Order']['status'];
@@ -352,6 +378,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['Payment']['id'];
     method: FieldOutputTypes['public']['Payment']['method'];
     note: FieldOutputTypes['public']['Payment']['note'];
+    ownerId: FieldOutputTypes['public']['Payment']['ownerId'];
     paidAt: FieldOutputTypes['public']['Payment']['paidAt'];
     userId: FieldOutputTypes['public']['Payment']['userId'];
     user: public_User;
@@ -364,6 +391,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['Product']['id'];
     imageUrl: FieldOutputTypes['public']['Product']['imageUrl'];
     name: FieldOutputTypes['public']['Product']['name'];
+    ownerId: FieldOutputTypes['public']['Product']['ownerId'];
     price: FieldOutputTypes['public']['Product']['price'];
     quantity: FieldOutputTypes['public']['Product']['quantity'];
     updatedAt: FieldOutputTypes['public']['Product']['updatedAt'];
@@ -378,6 +406,7 @@ export namespace Models {
     email: FieldOutputTypes['public']['User']['email'];
     id: FieldOutputTypes['public']['User']['id'];
     name: FieldOutputTypes['public']['User']['name'];
+    ownerId: FieldOutputTypes['public']['User']['ownerId'];
     password: FieldOutputTypes['public']['User']['password'];
     phone: FieldOutputTypes['public']['User']['phone'];
     role: FieldOutputTypes['public']['User']['role'];
@@ -391,6 +420,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    Expenditure: Models.public_Expenditure;
     LabourCharge: Models.public_LabourCharge;
     Order: Models.public_Order;
     OrderItem: Models.public_OrderItem;
@@ -418,6 +448,78 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly Expenditure: {
+              columns: {
+                readonly amount: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly detail: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly method: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'CASH'>;
+                  };
+                  readonly many: false;
+                };
+                readonly note: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly spentAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly many: false;
+                };
+                readonly type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly LabourCharge: {
               columns: {
                 readonly chargeAmount: {
@@ -437,6 +539,12 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly labourId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ownerId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
@@ -516,6 +624,12 @@ type ContractBase = Omit<
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
                   };
+                  readonly many: false;
+                };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly paymentMethod: {
@@ -694,6 +808,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly paidAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -776,6 +896,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly price: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -855,6 +981,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly ownerId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly password: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -881,10 +1013,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [
-                { readonly columns: readonly ['phone'] },
-                { readonly columns: readonly ['email'] },
-              ];
+              uniques: readonly [{ readonly columns: readonly ['email'] }];
               indexes: readonly [];
               foreignKeys: readonly [];
             };
@@ -896,24 +1025,11 @@ type ContractBase = Omit<
             };
             readonly OrderStatus: {
               readonly kind: 'valueSet';
-              readonly values: readonly [
-                'PENDING',
-                'IN_PRODUCTION',
-                'READY',
-                'DELIVERED',
-                'CANCELLED',
-              ];
+              readonly values: readonly ['PENDING', 'DELIVERED'];
             };
             readonly Role: {
               readonly kind: 'valueSet';
-              readonly values: readonly [
-                'USER',
-                'EMPLOYEE',
-                'OWNER',
-                'LABOUR',
-                'SHOPKEEPER',
-                'ADMIN',
-              ];
+              readonly values: readonly ['OWNER', 'EMPLOYEE', 'LABOUR', 'SHOPKEEPER', 'RETAILER'];
             };
           };
         };
@@ -926,6 +1042,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly Expenditure: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Expenditure';
+    };
     readonly LabourCharge: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'LabourCharge';
@@ -940,6 +1060,68 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Expenditure: {
+            readonly fields: {
+              readonly amount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly detail: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly method: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly note: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ownerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly spentAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'Expenditure';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amount: { readonly column: 'amount' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly detail: { readonly column: 'detail' };
+                readonly id: { readonly column: 'id' };
+                readonly method: { readonly column: 'method' };
+                readonly note: { readonly column: 'note' };
+                readonly ownerId: { readonly column: 'ownerId' };
+                readonly spentAt: { readonly column: 'spentAt' };
+                readonly type: { readonly column: 'type' };
+              };
+            };
+          };
           readonly LabourCharge: {
             readonly fields: {
               readonly chargeAmount: {
@@ -951,6 +1133,10 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly labourId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly ownerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
@@ -996,6 +1182,7 @@ type ContractBase = Omit<
                 readonly chargeAmount: { readonly column: 'chargeAmount' };
                 readonly id: { readonly column: 'id' };
                 readonly labourId: { readonly column: 'labourId' };
+                readonly ownerId: { readonly column: 'ownerId' };
                 readonly productId: { readonly column: 'productId' };
                 readonly workDate: { readonly column: 'workDate' };
               };
@@ -1011,6 +1198,10 @@ type ContractBase = Omit<
                 };
               };
               readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly ownerId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
@@ -1070,6 +1261,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
+                readonly ownerId: { readonly column: 'ownerId' };
                 readonly paymentMethod: { readonly column: 'paymentMethod' };
                 readonly shippingAddress: { readonly column: 'shippingAddress' };
                 readonly status: { readonly column: 'status' };
@@ -1158,6 +1350,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly ownerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly paidAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -1189,6 +1385,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly method: { readonly column: 'method' };
                 readonly note: { readonly column: 'note' };
+                readonly ownerId: { readonly column: 'ownerId' };
                 readonly paidAt: { readonly column: 'paidAt' };
                 readonly userId: { readonly column: 'userId' };
               };
@@ -1222,6 +1419,10 @@ type ContractBase = Omit<
               readonly name: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ownerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly price: {
                 readonly nullable: true;
@@ -1273,6 +1474,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly imageUrl: { readonly column: 'imageUrl' };
                 readonly name: { readonly column: 'name' };
+                readonly ownerId: { readonly column: 'ownerId' };
                 readonly price: { readonly column: 'price' };
                 readonly quantity: { readonly column: 'quantity' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
@@ -1307,6 +1509,10 @@ type ContractBase = Omit<
               readonly name: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ownerId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly password: {
                 readonly nullable: true;
@@ -1373,6 +1579,7 @@ type ContractBase = Omit<
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
+                readonly ownerId: { readonly column: 'ownerId' };
                 readonly password: { readonly column: 'password' };
                 readonly phone: { readonly column: 'phone' };
                 readonly role: { readonly column: 'role' };
@@ -1395,21 +1602,17 @@ type ContractBase = Omit<
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
               { readonly name: 'PENDING'; readonly value: 'PENDING' },
-              { readonly name: 'IN_PRODUCTION'; readonly value: 'IN_PRODUCTION' },
-              { readonly name: 'READY'; readonly value: 'READY' },
               { readonly name: 'DELIVERED'; readonly value: 'DELIVERED' },
-              { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
             ];
           };
           readonly Role: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
-              { readonly name: 'USER'; readonly value: 'USER' },
-              { readonly name: 'EMPLOYEE'; readonly value: 'EMPLOYEE' },
               { readonly name: 'OWNER'; readonly value: 'OWNER' },
+              { readonly name: 'EMPLOYEE'; readonly value: 'EMPLOYEE' },
               { readonly name: 'LABOUR'; readonly value: 'LABOUR' },
               { readonly name: 'SHOPKEEPER'; readonly value: 'SHOPKEEPER' },
-              { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+              { readonly name: 'RETAILER'; readonly value: 'RETAILER' },
             ];
           };
         };
@@ -1422,18 +1625,14 @@ type ContractBase = Omit<
           ];
           readonly OrderStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
-            { readonly name: 'IN_PRODUCTION'; readonly value: 'IN_PRODUCTION' },
-            { readonly name: 'READY'; readonly value: 'READY' },
             { readonly name: 'DELIVERED'; readonly value: 'DELIVERED' },
-            { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
           ];
           readonly Role: readonly [
-            { readonly name: 'USER'; readonly value: 'USER' },
-            { readonly name: 'EMPLOYEE'; readonly value: 'EMPLOYEE' },
             { readonly name: 'OWNER'; readonly value: 'OWNER' },
+            { readonly name: 'EMPLOYEE'; readonly value: 'EMPLOYEE' },
             { readonly name: 'LABOUR'; readonly value: 'LABOUR' },
             { readonly name: 'SHOPKEEPER'; readonly value: 'SHOPKEEPER' },
-            { readonly name: 'ADMIN'; readonly value: 'ADMIN' },
+            { readonly name: 'RETAILER'; readonly value: 'RETAILER' },
           ];
         };
       };

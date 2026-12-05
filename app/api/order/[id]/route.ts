@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
-import { requireAuth } from "../../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../../src/lib/auth";
 import { parseOrderPayment } from "../../../../src/lib/orderUtils";
 import { OrderStatus, PaymentMethod } from "../../../../src/types";
 
@@ -8,12 +8,12 @@ type Context = {
   params: Promise<{ id: string }>;
 };
 
-// GET /api/order/[id] - Retrieve single order with user & item details (RBAC protected)
+// GET /api/order/[id] - Retrieve single order with user & item details
 export async function GET(_req: NextRequest, { params }: Context) {
   try {
-    const auth = await requireAuth(_req);
+    const auth = await requireAuth(_req, ["OWNER"]);
     if (auth.error) return auth.error;
-    const currentUser = auth.user;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { id } = await params;
     const orderId = Number(id);
@@ -26,7 +26,7 @@ export async function GET(_req: NextRequest, { params }: Context) {
     }
 
     const order = await db.orm.public.Order
-      .where({ id: orderId })
+      .where({ id: orderId, ownerId })
       .include("user")
       .include("items", (items) => items.include("product"))
       .first();
@@ -36,16 +36,6 @@ export async function GET(_req: NextRequest, { params }: Context) {
         { message: "Order not found" },
         { status: 404 }
       );
-    }
-
-    // RBAC: Buyers/Customers can only view their own orders
-    if (currentUser.role === "USER" || currentUser.role === "SHOPKEEPER") {
-      if (order.userId !== currentUser.id) {
-        return NextResponse.json(
-          { error: "Forbidden", message: "You are not authorized to view this order" },
-          { status: 403 }
-        );
-      }
     }
 
     const fin = parseOrderPayment(order.paymentMethod, order.totalAmount);
@@ -69,11 +59,12 @@ export async function GET(_req: NextRequest, { params }: Context) {
   }
 }
 
-// PUT /api/order/[id] - Update order status and/or due amount (RBAC: EMPLOYEE, OWNER, ADMIN only)
+// PUT /api/order/[id] - Update order status and/or due amount
 export async function PUT(req: NextRequest, { params }: Context) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
     const { id } = await params;
     const orderId = Number(id);
 
@@ -125,7 +116,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
 
     const result = await db.transaction(async (tx) => {
       const existing = await tx.orm.public.Order
-        .where({ id: orderId })
+        .where({ id: orderId, ownerId })
         .include("items")
         .include("user")
         .first();
@@ -140,7 +131,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
       let userDueBalance = existing.user?.dueAmount ?? 0;
 
       // Update order due & paid breakdown and keep user.dueAmount in sync
-      if (dueAmount !== undefined && existing.status !== "CANCELLED" && nextStatus !== "CANCELLED") {
+      if (dueAmount !== undefined) {
         const clampedDue = Math.max(0, Math.min(Math.round(dueAmount), existing.totalAmount));
         const newPaidAmount = existing.totalAmount - clampedDue;
         const dueDelta = clampedDue - oldFin.dueAmount;
@@ -167,6 +158,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
           if (dueDelta < 0) {
             const collectedAmount = Math.abs(dueDelta);
             await tx.orm.public.Payment.create({
+              ownerId,
               userId: existing.userId,
               amount: collectedAmount,
               method: resolvedMethod,
@@ -176,45 +168,6 @@ export async function PUT(req: NextRequest, { params }: Context) {
                   : `Payment for Order #${orderId} (Paid: ₹${collectedAmount}, Remaining Due: ₹${clampedDue})`,
             });
           }
-        }
-      }
-
-      const wasCancelled = existing.status === "CANCELLED";
-      const isNowCancelled = nextStatus === "CANCELLED";
-
-      // If cancelling: return items to inventory and deduct unpaid order due from user due amount
-      if (!wasCancelled && isNowCancelled) {
-        for (const item of existing.items) {
-          const prod = await tx.orm.public.Product.where({ id: item.productId }).first();
-          if (prod) {
-            await tx.orm.public.Product.where({ id: item.productId }).update({
-              quantity: prod.quantity + item.quantity,
-            });
-          }
-        }
-
-        if (existing.user) {
-          await tx.orm.public.User.where({ id: existing.userId }).update({
-            dueAmount: Math.max(0, userDueBalance - oldFin.dueAmount),
-          });
-        }
-      }
-      // If un-cancelling: check stock and re-deduct, and add unpaid order due back to user due amount
-      else if (wasCancelled && !isNowCancelled) {
-        for (const item of existing.items) {
-          const prod = await tx.orm.public.Product.where({ id: item.productId }).first();
-          if (!prod || prod.quantity < item.quantity) {
-            throw new Error(`INSUFFICIENT_STOCK_FOR_${item.productId}`);
-          }
-          await tx.orm.public.Product.where({ id: item.productId }).update({
-            quantity: prod.quantity - item.quantity,
-          });
-        }
-
-        if (existing.user) {
-          await tx.orm.public.User.where({ id: existing.userId }).update({
-            dueAmount: userDueBalance + oldFin.dueAmount,
-          });
         }
       }
 
@@ -245,16 +198,8 @@ export async function PUT(req: NextRequest, { params }: Context) {
       data: result,
     });
   } catch (error) {
-    if (error instanceof Error) {
-      if (error.message === "ORDER_NOT_FOUND") {
-        return NextResponse.json({ message: "Order not found" }, { status: 404 });
-      }
-      if (error.message.startsWith("INSUFFICIENT_STOCK_FOR_")) {
-        return NextResponse.json(
-          { message: "Cannot reactivate order: insufficient stock for product" },
-          { status: 400 }
-        );
-      }
+    if (error instanceof Error && error.message === "ORDER_NOT_FOUND") {
+      return NextResponse.json({ message: "Order not found" }, { status: 404 });
     }
     console.error("Update order error:", error);
     return NextResponse.json(
@@ -264,11 +209,12 @@ export async function PUT(req: NextRequest, { params }: Context) {
   }
 }
 
-// DELETE /api/order/[id] - Delete an order (RBAC: OWNER, ADMIN only)
+// DELETE /api/order/[id] - Delete an order
 export async function DELETE(req: NextRequest, { params }: Context) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { id } = await params;
     const orderId = Number(id);
@@ -282,7 +228,7 @@ export async function DELETE(req: NextRequest, { params }: Context) {
 
     await db.transaction(async (tx) => {
       const order = await tx.orm.public.Order
-        .where({ id: orderId })
+        .where({ id: orderId, ownerId })
         .include("items")
         .include("user")
         .first();
@@ -291,22 +237,19 @@ export async function DELETE(req: NextRequest, { params }: Context) {
         throw new Error("ORDER_NOT_FOUND");
       }
 
-      // If active, restore product quantities and reverse user due
-      if (order.status !== "CANCELLED") {
-        for (const item of order.items) {
-          const prod = await tx.orm.public.Product.where({ id: item.productId }).first();
-          if (prod) {
-            await tx.orm.public.Product.where({ id: item.productId }).update({
-              quantity: prod.quantity + item.quantity,
-            });
-          }
-        }
-        if (order.user) {
-          const orderFin = parseOrderPayment(order.paymentMethod, order.totalAmount);
-          await tx.orm.public.User.where({ id: order.userId }).update({
-            dueAmount: Math.max(0, order.user.dueAmount - orderFin.dueAmount),
+      for (const item of order.items) {
+        const prod = await tx.orm.public.Product.where({ id: item.productId }).first();
+        if (prod) {
+          await tx.orm.public.Product.where({ id: item.productId }).update({
+            quantity: prod.quantity + item.quantity,
           });
         }
+      }
+      if (order.user) {
+        const orderFin = parseOrderPayment(order.paymentMethod, order.totalAmount);
+        await tx.orm.public.User.where({ id: order.userId }).update({
+          dueAmount: Math.max(0, order.user.dueAmount - orderFin.dueAmount),
+        });
       }
 
       await tx.orm.public.OrderItem.where({ orderId }).deleteAll();

@@ -1,19 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
-import { requireAuth } from "../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../src/lib/auth";
 import { Temporal } from "temporal-polyfill";
 
-// GET /api/labour-charge - List labour charges with worker & product details (RBAC: OWNER, EMPLOYEE, ADMIN)
+// GET /api/labour-charge - List labour charges for the current workspace (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { searchParams } = new URL(req.url);
     const labourIdParam = searchParams.get("labourId");
     const productIdParam = searchParams.get("productId");
 
     let charges = await db.orm.public.LabourCharge
+      .where({ ownerId })
       .include("labour")
       .include("product")
       .orderBy((c) => c.workDate.desc())
@@ -74,8 +76,9 @@ export async function GET(req: NextRequest) {
 // POST /api/labour-charge - Record daily production, update worker ledger balance & increment product stock
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const body = await req.json();
     const { labourId, productId, chargeAmount, unitsBuilt, ratePerUnit, addProductStock, workDate } = body as {
@@ -124,11 +127,11 @@ export async function POST(req: NextRequest) {
 
     const result = await db.transaction(async (tx) => {
       const labour = await tx.orm.public.User.where({ id: labourId }).first();
-      if (!labour) {
+      if (!labour || (labour.ownerId !== ownerId && labour.id !== ownerId)) {
         throw new Error("LABOUR_NOT_FOUND");
       }
 
-      const product = await tx.orm.public.Product.where({ id: productId }).first();
+      const product = await tx.orm.public.Product.where({ id: productId, ownerId }).first();
       if (!product) {
         throw new Error("PRODUCT_NOT_FOUND");
       }
@@ -157,6 +160,7 @@ export async function POST(req: NextRequest) {
       }
 
       const charge = await tx.orm.public.LabourCharge.create({
+        ownerId,
         labourId,
         productId,
         chargeAmount: finalCharge,

@@ -30,9 +30,12 @@ export const authOptions: NextAuthOptions = {
         const clean = credentials.identifier.trim().toLowerCase();
         const user =
           (await db.orm.public.User.where({ email: clean }).first()) ||
-          (await db.orm.public.User.where({ phone: credentials.identifier.trim() }).first());
+          (
+            await db.orm.public.User.where({ phone: credentials.identifier.trim() }).all()
+          ).find((u) => Boolean(u.password)) ||
+          null;
 
-        if (!user || !user.password) {
+        if (!user || !user.password || user.role !== "OWNER") {
           return null;
         }
 
@@ -56,11 +59,15 @@ export const authOptions: NextAuthOptions = {
           let dbUser = await db.orm.public.User.where({ email: cleanEmail }).first();
           if (!dbUser) {
             dbUser = await db.orm.public.User.create({
-              name: user.name || "Google User",
+              name: user.name || "Owner",
               email: cleanEmail,
-              role: "USER",
+              role: "OWNER",
+              ownerId: null,
               dueAmount: 0,
             });
+          }
+          if (dbUser.role !== "OWNER") {
+            return false;
           }
           user.id = String(dbUser.id);
           user.role = dbUser.role;
@@ -75,14 +82,14 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = user.role || "USER";
+        token.role = user.role || "OWNER";
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
-        session.user.role = (token.role as Role) || "USER";
+        session.user.role = (token.role as Role) || "OWNER";
       }
       return session;
     },

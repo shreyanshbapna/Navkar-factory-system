@@ -1,18 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
-import { requireAuth } from "../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../src/lib/auth";
 import { withDbRetry } from "../../../src/lib/dbRetry";
 import { isRawMaterialProduct } from "../../../src/lib/productUtils";
 
-// GET /api/product - Get all products with search & category filters (Public)
+// GET /api/product - Get products scoped to the authenticated person's workspace
 export async function GET(req: NextRequest) {
   try {
+    const auth = await requireAuth(req);
+    if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
+
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search")?.trim().toLowerCase();
     const categoryParam = searchParams.get("category")?.trim();
 
     let products = await withDbRetry(async () =>
       await db.orm.public.Product
+        .where({ ownerId })
         .include("orderItems")
         .include("labourCharges")
         .orderBy((p) => p.name.asc())
@@ -70,8 +75,9 @@ export async function GET(req: NextRequest) {
 // POST /api/product - Create a new furniture product (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const body = await req.json();
     const { name, category, productType, price, description, imageUrl, quantity } = body as {
@@ -105,6 +111,7 @@ export async function POST(req: NextRequest) {
         : category?.trim() || "Furniture";
 
     const result = await db.orm.public.Product.create({
+      ownerId,
       name: name.trim(),
       category: finalCategory,
       price: initialPrice,
@@ -129,8 +136,9 @@ export async function POST(req: NextRequest) {
 // PUT /api/product - Update product details or adjust inventory stock (RBAC: OWNER, EMPLOYEE, ADMIN)
 export async function PUT(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const body = await req.json();
     const { id, name, category, price, description, imageUrl, quantity, adjustStock } = body as {
@@ -151,7 +159,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const existing = await db.orm.public.Product.where({ id }).first();
+    const existing = await db.orm.public.Product.where({ id, ownerId }).first();
     if (!existing) {
       return NextResponse.json(
         { message: "Product not found" },
@@ -243,8 +251,9 @@ export async function PUT(req: NextRequest) {
 // DELETE /api/product - Delete a product (RBAC: OWNER, ADMIN only)
 export async function DELETE(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const body = await req.json().catch(() => ({}));
     const { searchParams } = new URL(req.url);
@@ -259,7 +268,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     const product = await db.orm.public.Product
-      .where({ id })
+      .where({ id, ownerId })
       .include("orderItems")
       .include("labourCharges")
       .first();

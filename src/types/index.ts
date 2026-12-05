@@ -1,17 +1,13 @@
 export type Role =
-  | "USER"
-  | "EMPLOYEE"
   | "OWNER"
-  | "SHOPKEEPER"
+  | "EMPLOYEE"
   | "LABOUR"
-  | "ADMIN";
+  | "SHOPKEEPER"
+  | "RETAILER";
 
 export type OrderStatus =
   | "PENDING"
-  | "IN_PRODUCTION"
-  | "READY"
-  | "DELIVERED"
-  | "CANCELLED";
+  | "DELIVERED";
 
 export type PaymentMethod = "CASH" | "UPI" | "CARD" | "CHEQUE";
 
@@ -22,6 +18,7 @@ export interface User {
   email: string | null;
   address: string | null;
   role: Role;
+  ownerId?: number | null;
   dueAmount: number;
   ordersCount?: number;
   paymentsCount?: number;
@@ -36,6 +33,7 @@ export interface User {
 
 export interface Product {
   id: number;
+  ownerId?: number;
   name: string;
   category?: string | null;
   productType?: "FURNITURE" | "RAW_MATERIAL";

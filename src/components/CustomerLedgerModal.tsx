@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { User, Order, Payment, Role, LabourCharge } from "../types";
 import { isPaymentGiven, cleanPaymentNote } from "../lib/paymentUtils";
+import { isRateSheetCharge } from "../lib/labourRates";
 import { CreditCardIcon, RefreshCwIcon, FileTextIcon, HammerIcon } from "./icons";
 import { ModalShell } from "./ModalShell";
 
@@ -64,12 +65,11 @@ export function CustomerLedgerModal({
   }, [fetchUserDetails, refreshTrigger]);
 
   const roleLabels: Record<Role, string> = {
-    USER: "Retailer",
-    SHOPKEEPER: "Shopkeeper",
-    LABOUR: "Craftsman",
-    EMPLOYEE: "Staff",
     OWNER: "Owner",
-    ADMIN: "Admin",
+    EMPLOYEE: "Employee",
+    LABOUR: "Craftsman",
+    SHOPKEEPER: "Shopkeeper",
+    RETAILER: "Retailer",
   };
 
   type LedgerEntry = {
@@ -86,7 +86,9 @@ export function CustomerLedgerModal({
   const ledgerEntries: LedgerEntry[] = [];
   const orders = user?.orders || [];
   const payments = user?.payments || [];
-  const labourCharges = user?.labourCharges || [];
+  const labourCharges = (user?.labourCharges || []).filter(
+    (lc) => !isRateSheetCharge(lc)
+  );
 
   const totalPaymentsAmount = payments.reduce((sum, p) => sum + p.amount, 0);
 
@@ -96,7 +98,7 @@ export function CustomerLedgerModal({
       type: "ORDER",
       id: o.id,
       description: `Order #${o.id} (${o.items?.length || 0} furniture items)`,
-      debit: o.status !== "CANCELLED" ? o.totalAmount : 0,
+      debit: o.totalAmount,
       credit: 0,
       statusOrMethod: o.status,
     });
@@ -132,12 +134,7 @@ export function CustomerLedgerModal({
   ledgerEntries.sort((a, b) => b.date.getTime() - a.date.getTime());
 
   const isLabour = user?.role === "LABOUR";
-  const rawLabourBalance =
-    user && isLabour
-      ? user.dueAmount !== 0 || payments.length > 0
-        ? user.dueAmount
-        : labourCharges.reduce((sum, lc) => sum + lc.chargeAmount, 0)
-      : 0;
+  const rawLabourBalance = user && isLabour ? user.dueAmount : 0;
 
   const subtitleParts = [
     user ? roleLabels[user.role] || user.role : "",

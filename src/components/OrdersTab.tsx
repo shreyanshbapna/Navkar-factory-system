@@ -59,9 +59,6 @@ export function OrdersTab({
     if (status === "DELIVERED") {
       return "bg-[#172B25] text-[#52B79B] border-[#2B4F45]";
     }
-    if (status === "CANCELLED") {
-      return "bg-[#2C1618] text-[#F87171] border-[#5F262A]";
-    }
     return "bg-[#2B2113] text-[#FBBF24] border-[#5C411A]";
   };
 
@@ -228,7 +225,8 @@ export function OrdersTab({
                   return (
                     <tr
                       key={o.id}
-                      className="hover:bg-[#1E2127] transition-colors"
+                      onClick={() => onOpenInvoice(o)}
+                      className="hover:bg-[#1E2127] transition-colors cursor-pointer"
                     >
                       <td className="py-3.5 px-5 whitespace-nowrap">
                         <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-md font-semibold text-xs text-[#F3F2EE] bg-[#252931] tabular-nums">
@@ -305,7 +303,10 @@ export function OrdersTab({
                           </span>
                           <button
                             type="button"
-                            onClick={() => onOpenInvoice(o)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenInvoice(o);
+                            }}
                             className="btn-secondary px-2.5 py-1 text-xs font-medium cursor-pointer"
                           >
                             View Bill

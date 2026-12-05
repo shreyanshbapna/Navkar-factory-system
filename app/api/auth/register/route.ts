@@ -6,13 +6,12 @@ import { Role } from "../../../../src/types";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { name, email, phone, address, password, role } = body as {
+    const { name, email, phone, address, password } = body as {
       name?: string;
       email?: string;
       phone?: string;
       address?: string;
       password?: string;
-      role?: Role;
     };
 
     if (!name || typeof name !== "string" || name.trim().length === 0) {
@@ -36,8 +35,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const assignedRole: Role =
-      role && ["USER", "EMPLOYEE", "OWNER"].includes(role) ? role : "USER";
+    const assignedRole: Role = "OWNER";
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone?.trim() || null;
@@ -54,20 +52,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check existing phone
-    if (cleanPhone) {
-      const existingPhone = await db.orm.public.User
-        .where({ phone: cleanPhone })
-        .first();
-
-      if (existingPhone) {
-        return NextResponse.json(
-          { message: "An account with this phone number already exists" },
-          { status: 400 }
-        );
-      }
-    }
-
     const passwordHash = hashPassword(password);
 
     const user = await db.orm.public.User.create({
@@ -77,6 +61,7 @@ export async function POST(req: NextRequest) {
       address: address?.trim() || null,
       password: passwordHash,
       role: assignedRole,
+      ownerId: null,
       dueAmount: 0,
     });
 
@@ -87,6 +72,7 @@ export async function POST(req: NextRequest) {
       phone: user.phone,
       address: user.address,
       role: user.role,
+      ownerId: user.ownerId ?? null,
       dueAmount: user.dueAmount,
     };
 

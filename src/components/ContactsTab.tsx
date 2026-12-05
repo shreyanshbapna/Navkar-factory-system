@@ -22,7 +22,11 @@ export function ContactsTab({
   const searchId = useId();
 
   const contactUsers = users.filter(
-    (u) => u.role === "USER" || u.role === "SHOPKEEPER" || u.role === "LABOUR"
+    (u) =>
+      u.role === "RETAILER" ||
+      u.role === "SHOPKEEPER" ||
+      u.role === "LABOUR" ||
+      u.role === "EMPLOYEE"
   );
 
   const filtered = contactUsers.filter((u) => {
@@ -39,7 +43,7 @@ export function ContactsTab({
   });
 
   const handleDelete = async (u: User) => {
-    const displayRole = u.role === "USER" ? "retailer" : u.role.toLowerCase();
+    const displayRole = u.role.toLowerCase();
     if (!confirm(`Delete ${displayRole} "${u.name}"?`)) {
       return;
     }
@@ -55,7 +59,7 @@ export function ContactsTab({
   };
 
   const roleBadge: Record<string, { label: string; style: string }> = {
-    USER: {
+    RETAILER: {
       label: "Retailer",
       style: "bg-[#172B25] text-[#52B79B] border-[#2B4F45]",
     },
@@ -67,13 +71,17 @@ export function ContactsTab({
       label: "Craftsman",
       style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
     },
+    EMPLOYEE: {
+      label: "Employee",
+      style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+    },
   };
 
   const filterTabs = [
     { id: "ALL", label: `All (${contactUsers.length})` },
     {
-      id: "USER",
-      label: `Retailers (${contactUsers.filter((u) => u.role === "USER").length})`,
+      id: "RETAILER",
+      label: `Retailers (${contactUsers.filter((u) => u.role === "RETAILER").length})`,
     },
     {
       id: "SHOPKEEPER",
@@ -82,6 +90,10 @@ export function ContactsTab({
     {
       id: "LABOUR",
       label: `Craftsmen (${contactUsers.filter((u) => u.role === "LABOUR").length})`,
+    },
+    {
+      id: "EMPLOYEE",
+      label: `Employees (${contactUsers.filter((u) => u.role === "EMPLOYEE").length})`,
     },
   ];
 
@@ -154,11 +166,20 @@ export function ContactsTab({
               style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
             };
             return (
-              <div key={u.id} className="surface-card p-4 space-y-3">
+              <div
+                key={u.id}
+                onClick={() => onOpenLedger && onOpenLedger(u.id)}
+                className={`surface-card p-4 space-y-3 ${
+                  onOpenLedger ? "cursor-pointer hover:border-[#3E4452] transition-colors" : ""
+                }`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => onOpenLedger && onOpenLedger(u.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onOpenLedger) onOpenLedger(u.id);
+                    }}
                     className="text-left min-w-0 flex items-center gap-3 cursor-pointer"
                   >
                     <span className="w-9 h-9 rounded-lg bg-[#172B25] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0">
@@ -189,7 +210,10 @@ export function ContactsTab({
                   {onOpenLedger && (
                     <button
                       type="button"
-                      onClick={() => onOpenLedger(u.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenLedger(u.id);
+                      }}
                       className="text-xs font-medium text-[#52B79B] hover:underline cursor-pointer"
                     >
                       Open ledger
@@ -198,7 +222,10 @@ export function ContactsTab({
                   <div className="flex items-center gap-1 ml-auto">
                     <button
                       type="button"
-                      onClick={() => onOpenEditUser(u)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenEditUser(u);
+                      }}
                       aria-label={`Edit ${u.name}`}
                       className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#252931] rounded-lg transition-colors cursor-pointer"
                     >
@@ -206,7 +233,10 @@ export function ContactsTab({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(u)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(u);
+                      }}
                       aria-label={`Delete ${u.name}`}
                       className="p-2 text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] rounded-lg transition-colors cursor-pointer"
                     >
@@ -245,11 +275,20 @@ export function ContactsTab({
                     style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
                   };
                   return (
-                    <tr key={u.id} className="hover:bg-[#1E2127] transition-colors">
+                    <tr
+                      key={u.id}
+                      onClick={() => onOpenLedger && onOpenLedger(u.id)}
+                      className={`hover:bg-[#1E2127] transition-colors ${
+                        onOpenLedger ? "cursor-pointer" : ""
+                      }`}
+                    >
                       <td className="py-3.5 px-5">
                         <button
                           type="button"
-                          onClick={() => onOpenLedger && onOpenLedger(u.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (onOpenLedger) onOpenLedger(u.id);
+                          }}
                           className="flex items-center gap-3 text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] rounded-md"
                         >
                           <span className="w-8 h-8 rounded-lg bg-[#172B25] text-[#52B79B] font-semibold text-xs flex items-center justify-center shrink-0">
@@ -288,7 +327,10 @@ export function ContactsTab({
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => onOpenEditUser(u)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenEditUser(u);
+                            }}
                             aria-label={`Edit ${u.name}`}
                             className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#252931] rounded-lg transition-colors cursor-pointer"
                             title="Edit User"
@@ -297,7 +339,10 @@ export function ContactsTab({
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDelete(u)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(u);
+                            }}
                             aria-label={`Delete ${u.name}`}
                             className="p-2 text-[#8D8A82] hover:text-[#F87171] hover:bg-[#2C1618] rounded-lg transition-colors cursor-pointer"
                             title="Delete User"

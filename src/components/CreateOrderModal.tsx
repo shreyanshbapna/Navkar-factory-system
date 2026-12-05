@@ -86,7 +86,7 @@ export function CreateOrderModal({
 
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
-  const [newRole, setNewRole] = useState<"USER" | "SHOPKEEPER">("USER");
+  const [newRole, setNewRole] = useState<"RETAILER" | "SHOPKEEPER">("RETAILER");
   const [newAddress, setNewAddress] = useState("");
 
   const [items, setItems] = useState<OrderLineItem[]>([]);
@@ -147,7 +147,7 @@ export function CreateOrderModal({
     () =>
       users.filter(
         (u) =>
-          u.role === "USER" ||
+          u.role === "RETAILER" ||
           u.role === "SHOPKEEPER" ||
           u.role === "OWNER" ||
           u.role === "EMPLOYEE"
@@ -1042,10 +1042,10 @@ export function CreateOrderModal({
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
-                          onClick={() => setNewRole("USER")}
-                          aria-pressed={newRole === "USER"}
+                          onClick={() => setNewRole("RETAILER")}
+                          aria-pressed={newRole === "RETAILER"}
                           className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                            newRole === "USER"
+                            newRole === "RETAILER"
                               ? "bg-[#172B25] text-[#52B79B] border-[#52B79B]"
                               : "bg-[#16181C] text-[#B8B5AD] border-[#2B2F38]"
                           }`}

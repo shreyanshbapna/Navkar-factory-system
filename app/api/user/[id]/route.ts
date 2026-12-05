@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../../src/prisma/db";
-import { requireAuth } from "../../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../../src/lib/auth";
 import { Role } from "../../../../src/types";
 
 type Context = {
   params: Promise<{ id: string }>;
 };
 
-// GET /api/user/[id] - Get user details with full order & payment history (RBAC protected)
+// GET /api/user/[id] - Get user details with full order & payment history
 export async function GET(_req: NextRequest, { params }: Context) {
   try {
-    const auth = await requireAuth(_req);
+    const auth = await requireAuth(_req, ["OWNER"]);
     if (auth.error) return auth.error;
     const currentUser = auth.user;
+    const ownerId = getWorkspaceOwnerId(currentUser);
 
     const { id } = await params;
     const userId = Number(id);
@@ -22,16 +23,6 @@ export async function GET(_req: NextRequest, { params }: Context) {
         { message: "Invalid user ID" },
         { status: 400 }
       );
-    }
-
-    // RBAC: Standard users can only inspect their own account profile
-    if (currentUser.role === "USER" || currentUser.role === "SHOPKEEPER") {
-      if (currentUser.id !== userId) {
-        return NextResponse.json(
-          { error: "Forbidden", message: "You can only view your own user profile" },
-          { status: 403 }
-        );
-      }
     }
 
     const user = await db.orm.public.User
@@ -49,7 +40,7 @@ export async function GET(_req: NextRequest, { params }: Context) {
       )
       .first();
 
-    if (!user) {
+    if (!user || (user.ownerId !== ownerId && user.id !== currentUser.id)) {
       return NextResponse.json(
         { message: "User not found" },
         { status: 404 }
@@ -69,12 +60,13 @@ export async function GET(_req: NextRequest, { params }: Context) {
   }
 }
 
-// PUT /api/user/[id] - Update user details (RBAC protected)
+// PUT /api/user/[id] - Update contact details
 export async function PUT(req: NextRequest, { params }: Context) {
   try {
-    const auth = await requireAuth(req);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
     const currentUser = auth.user;
+    const ownerId = getWorkspaceOwnerId(currentUser);
 
     const { id } = await params;
     const userId = Number(id);
@@ -84,16 +76,6 @@ export async function PUT(req: NextRequest, { params }: Context) {
         { message: "Invalid user ID" },
         { status: 400 }
       );
-    }
-
-    // RBAC: Standard users can only update their own account
-    if (currentUser.role === "USER" || currentUser.role === "SHOPKEEPER") {
-      if (currentUser.id !== userId) {
-        return NextResponse.json(
-          { error: "Forbidden", message: "You can only update your own profile" },
-          { status: 403 }
-        );
-      }
     }
 
     const body = await req.json();
@@ -106,7 +88,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
     };
 
     const existingUser = await db.orm.public.User.where({ id: userId }).first();
-    if (!existingUser) {
+    if (!existingUser || (existingUser.ownerId !== ownerId && existingUser.id !== currentUser.id)) {
       return NextResponse.json(
         { message: "User not found" },
         { status: 404 }
@@ -134,10 +116,12 @@ export async function PUT(req: NextRequest, { params }: Context) {
     if (phone !== undefined) {
       const cleanPhone = phone?.trim() || null;
       if (cleanPhone && cleanPhone !== existingUser.phone) {
-        const phoneOwner = await db.orm.public.User.where({ phone: cleanPhone }).first();
+        const phoneOwner = await db.orm.public.User
+          .where({ ownerId: existingUser.ownerId ?? ownerId, phone: cleanPhone })
+          .first();
         if (phoneOwner && phoneOwner.id !== userId) {
           return NextResponse.json(
-            { message: "This phone number is already registered" },
+            { message: "This phone number is already registered in this workspace" },
             { status: 400 }
           );
         }
@@ -146,7 +130,7 @@ export async function PUT(req: NextRequest, { params }: Context) {
     }
 
     if (email !== undefined) {
-      const cleanEmail = email?.trim() || null;
+      const cleanEmail = email?.trim().toLowerCase() || null;
       if (cleanEmail && cleanEmail !== existingUser.email) {
         const emailOwner = await db.orm.public.User.where({ email: cleanEmail }).first();
         if (emailOwner && emailOwner.id !== userId) {
@@ -164,17 +148,13 @@ export async function PUT(req: NextRequest, { params }: Context) {
     }
 
     if (role !== undefined) {
-      if (currentUser.role === "USER" || currentUser.role === "SHOPKEEPER") {
-        // Prevent users from elevating their own permissions
-      } else {
-        if (!["USER", "EMPLOYEE", "OWNER", "LABOUR", "SHOPKEEPER", "ADMIN"].includes(role)) {
-          return NextResponse.json(
-            { message: "Invalid role" },
-            { status: 400 }
-          );
-        }
-        updateData.role = role;
+      if (!["EMPLOYEE", "LABOUR", "SHOPKEEPER", "RETAILER"].includes(role)) {
+        return NextResponse.json(
+          { message: "Invalid role" },
+          { status: 400 }
+        );
       }
+      updateData.role = role;
     }
 
     const updated = await db.orm.public.User.where({ id: userId }).update(updateData);
@@ -192,11 +172,12 @@ export async function PUT(req: NextRequest, { params }: Context) {
   }
 }
 
-// DELETE /api/user/[id] - Delete user (RBAC: OWNER, ADMIN only)
+// DELETE /api/user/[id] - Delete contact
 export async function DELETE(req: NextRequest, { params }: Context) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { id } = await params;
     const userId = Number(id);
@@ -215,7 +196,7 @@ export async function DELETE(req: NextRequest, { params }: Context) {
       .include("labourCharges")
       .first();
 
-    if (!user) {
+    if (!user || user.ownerId !== ownerId) {
       return NextResponse.json(
         { message: "User not found" },
         { status: 404 }

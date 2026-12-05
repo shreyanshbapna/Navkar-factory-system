@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
-import { requireAuth } from "../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../src/lib/auth";
 import { withDbRetry } from "../../../src/lib/dbRetry";
 import { Role } from "../../../src/types";
 
-// GET /api/user - List all users or filter by role / search (RBAC: OWNER, EMPLOYEE, ADMIN)
+// GET /api/user - List users belonging to the authenticated workspace
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "EMPLOYEE", "ADMIN"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { searchParams } = new URL(req.url);
     const roleParam = searchParams.get("role");
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
 
     let users = await withDbRetry(async () =>
       await db.orm.public.User
+        .where({ ownerId })
         .include("orders")
         .include("payments")
         .include("labourCharges")
@@ -25,7 +27,7 @@ export async function GET(req: NextRequest) {
 
     if (
       roleParam &&
-      ["USER", "EMPLOYEE", "OWNER", "LABOUR", "SHOPKEEPER", "ADMIN"].includes(
+      ["OWNER", "EMPLOYEE", "LABOUR", "SHOPKEEPER", "RETAILER"].includes(
         roleParam
       )
     ) {
@@ -73,11 +75,12 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/user - Create a new user (RBAC: OWNER, ADMIN, EMPLOYEE)
+// POST /api/user - Create a new contact inside the current owner workspace
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth(req, ["OWNER", "ADMIN", "EMPLOYEE"]);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const body = await req.json();
     const { name, phone, email, address, role } = body as {
@@ -97,25 +100,23 @@ export async function POST(req: NextRequest) {
 
     if (
       !role ||
-      !["USER", "EMPLOYEE", "OWNER", "LABOUR", "SHOPKEEPER", "ADMIN"].includes(
-        role
-      )
+      !["EMPLOYEE", "LABOUR", "SHOPKEEPER", "RETAILER"].includes(role)
     ) {
       return NextResponse.json(
-        { message: "Role must be USER, EMPLOYEE, OWNER, SHOPKEEPER, LABOUR, or ADMIN" },
+        { message: "Role must be EMPLOYEE, LABOUR, SHOPKEEPER, or RETAILER" },
         { status: 400 }
       );
     }
 
     const cleanPhone = phone?.trim() || null;
-    const cleanEmail = email?.trim() || null;
+    const cleanEmail = email?.trim().toLowerCase() || null;
     const cleanAddress = address?.trim() || null;
 
     if (cleanPhone) {
-      const existing = await db.orm.public.User.where({ phone: cleanPhone }).first();
+      const existing = await db.orm.public.User.where({ ownerId, phone: cleanPhone }).first();
       if (existing) {
         return NextResponse.json(
-          { message: "A user with this phone number already exists" },
+          { message: "A contact with this phone number already exists" },
           { status: 400 }
         );
       }
@@ -137,6 +138,7 @@ export async function POST(req: NextRequest) {
       email: cleanEmail,
       address: cleanAddress,
       role,
+      ownerId,
       dueAmount: 0,
     });
 

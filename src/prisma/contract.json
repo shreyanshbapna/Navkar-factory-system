@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "Expenditure": {
+      "model": "Expenditure",
+      "namespace": "public"
+    },
     "LabourCharge": {
       "model": "LabourCharge",
       "namespace": "public"
@@ -62,20 +66,8 @@
                 "value": "PENDING"
               },
               {
-                "name": "IN_PRODUCTION",
-                "value": "IN_PRODUCTION"
-              },
-              {
-                "name": "READY",
-                "value": "READY"
-              },
-              {
                 "name": "DELIVERED",
                 "value": "DELIVERED"
-              },
-              {
-                "name": "CANCELLED",
-                "value": "CANCELLED"
               }
             ]
           },
@@ -83,16 +75,12 @@
             "codecId": "pg/text@1",
             "members": [
               {
-                "name": "USER",
-                "value": "USER"
+                "name": "OWNER",
+                "value": "OWNER"
               },
               {
                 "name": "EMPLOYEE",
                 "value": "EMPLOYEE"
-              },
-              {
-                "name": "OWNER",
-                "value": "OWNER"
               },
               {
                 "name": "LABOUR",
@@ -103,13 +91,120 @@
                 "value": "SHOPKEEPER"
               },
               {
-                "name": "ADMIN",
-                "value": "ADMIN"
+                "name": "RETAILER",
+                "value": "RETAILER"
               }
             ]
           }
         },
         "models": {
+          "Expenditure": {
+            "fields": {
+              "amount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "detail": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "MethodType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "spentAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "amount": {
+                  "column": "amount"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "detail": {
+                  "column": "detail"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "ownerId": {
+                  "column": "ownerId"
+                },
+                "spentAt": {
+                  "column": "spentAt"
+                },
+                "type": {
+                  "column": "type"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Expenditure"
+            }
+          },
           "LabourCharge": {
             "fields": {
               "chargeAmount": {
@@ -127,6 +222,13 @@
                 }
               },
               "labourId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
@@ -193,6 +295,9 @@
                 "labourId": {
                   "column": "labourId"
                 },
+                "ownerId": {
+                  "column": "ownerId"
+                },
                 "productId": {
                   "column": "productId"
                 },
@@ -214,6 +319,13 @@
                 }
               },
               "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
@@ -309,6 +421,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "ownerId": {
+                  "column": "ownerId"
                 },
                 "paymentMethod": {
                   "column": "paymentMethod"
@@ -463,6 +578,13 @@
                   "kind": "scalar"
                 }
               },
+              "ownerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "paidAt": {
                 "nullable": false,
                 "type": {
@@ -509,6 +631,9 @@
                 },
                 "note": {
                   "column": "note"
+                },
+                "ownerId": {
+                  "column": "ownerId"
                 },
                 "paidAt": {
                   "column": "paidAt"
@@ -562,6 +687,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -639,6 +771,9 @@
                 "name": {
                   "column": "name"
                 },
+                "ownerId": {
+                  "column": "ownerId"
+                },
                 "price": {
                   "column": "price"
                 },
@@ -694,6 +829,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ownerId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               },
@@ -799,6 +941,9 @@
                 "name": {
                   "column": "name"
                 },
+                "ownerId": {
+                  "column": "ownerId"
+                },
                 "password": {
                   "column": "password"
                 },
@@ -825,6 +970,92 @@
       "public": {
         "entries": {
           "table": {
+            "Expenditure": {
+              "checks": [
+                {
+                  "expression": "\"method\" IN ('CASH', 'UPI', 'CARD', 'CHEQUE')",
+                  "name": "Expenditure_method_check_908eee12",
+                  "prefix": "Expenditure_method_check"
+                }
+              ],
+              "columns": {
+                "amount": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "detail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "CASH"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "MethodType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "spentAt": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "LabourCharge": {
               "columns": {
                 "chargeAmount": {
@@ -842,6 +1073,11 @@
                   "nullable": false
                 },
                 "labourId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "ownerId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": false
@@ -929,8 +1165,8 @@
             "Order": {
               "checks": [
                 {
-                  "expression": "\"status\" IN ('PENDING', 'IN_PRODUCTION', 'READY', 'DELIVERED', 'CANCELLED')",
-                  "name": "Order_status_check_b8447217",
+                  "expression": "\"status\" IN ('PENDING', 'DELIVERED')",
+                  "name": "Order_status_check_9cf0c3db",
                   "prefix": "Order_status_check"
                 }
               ],
@@ -951,6 +1187,11 @@
                     "expression": "autoincrement()",
                     "kind": "function"
                   },
+                  "nullable": false
+                },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
                   "nullable": false
                 },
                 "paymentMethod": {
@@ -1169,6 +1410,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
                 "paidAt": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "dataType": "pg/timestamptz",
@@ -1262,6 +1508,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
                 "price": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1298,8 +1549,8 @@
             "User": {
               "checks": [
                 {
-                  "expression": "\"role\" IN ('USER', 'EMPLOYEE', 'OWNER', 'LABOUR', 'SHOPKEEPER', 'ADMIN')",
-                  "name": "User_role_check_c7439612",
+                  "expression": "\"role\" IN ('OWNER', 'EMPLOYEE', 'LABOUR', 'SHOPKEEPER', 'RETAILER')",
+                  "name": "User_role_check_19347435",
                   "prefix": "User_role_check"
                 }
               ],
@@ -1346,6 +1597,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "ownerId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "password": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1383,11 +1639,6 @@
               "uniques": [
                 {
                   "columns": [
-                    "phone"
-                  ]
-                },
-                {
-                  "columns": [
                     "email"
                   ]
                 }
@@ -1408,21 +1659,17 @@
               "kind": "valueSet",
               "values": [
                 "PENDING",
-                "IN_PRODUCTION",
-                "READY",
-                "DELIVERED",
-                "CANCELLED"
+                "DELIVERED"
               ]
             },
             "Role": {
               "kind": "valueSet",
               "values": [
-                "USER",
-                "EMPLOYEE",
                 "OWNER",
+                "EMPLOYEE",
                 "LABOUR",
                 "SHOPKEEPER",
-                "ADMIN"
+                "RETAILER"
               ]
             }
           }
@@ -1431,7 +1678,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2959d2d6bbf406b3531d2a282c791cfbd81bcff3d555889df64f83c55b950d5b"
+    "storageHash": "0f380a1686b0f31bc6968808394b090f78ba57ca0aff25d3e119412f5343043c"
   },
   "execution": {
     "executionHash": "91ff78ae99b08024aea2330101ca2ede817843423284eef6b8464b446421e521",

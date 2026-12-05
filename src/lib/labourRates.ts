@@ -1,6 +1,37 @@
 // Worker-specific piece-rate management utility
+import { LabourCharge } from "../types";
 
 const STORAGE_KEY = "furniture_worker_product_rates_v2";
+export const RATE_LIST_WORK_DATE_ISO = "1970-01-01T00:00:00.000Z";
+
+/**
+ * Rate-sheet entries seeded or saved as worker piece-rate templates use an epoch workDate (< year 2000)
+ * so they never clutter Khatabook statements, work tickets, or daily production logs.
+ */
+export function isRateSheetCharge(charge: { workDate?: unknown }): boolean {
+  if (!charge.workDate) return false;
+  const d = new Date(String(charge.workDate));
+  return !isNaN(d.getTime()) && d.getUTCFullYear() < 2000;
+}
+
+/**
+ * Builds a lookup map (`${labourId}_${productId}` -> piece rate) from database LabourCharge records.
+ */
+export function buildWorkerRateLookup(
+  labourCharges: LabourCharge[] = []
+): Record<string, number> {
+  const map: Record<string, number> = {};
+  for (const charge of labourCharges) {
+    const key = `${charge.labourId}_${charge.productId}`;
+    if (isRateSheetCharge(charge) || map[key] === undefined) {
+      map[key] =
+        typeof charge.ratePerUnit === "number"
+          ? charge.ratePerUnit
+          : charge.chargeAmount;
+    }
+  }
+  return map;
+}
 
 /**
  * Calculates a sensible default piece-rate based on craftsman specialty and product value
@@ -53,23 +84,27 @@ export function getWorkerProductRate(
   productId: number,
   workerName: string = "",
   productPrice: number = 10000,
-  category: string = ""
+  category: string = "",
+  dbRatesMap?: Record<string, number>
 ): number {
-  if (typeof window === "undefined") {
-    return getDefaultWorkerPieceRate(workerName, productPrice, category);
+  const key = `${workerId}_${productId}`;
+
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const rates = JSON.parse(raw);
+        if (typeof rates[key] === "number" && rates[key] >= 0) {
+          return rates[key];
+        }
+      }
+    } catch (e) {
+      console.error("Failed to read worker product rates:", e);
+    }
   }
 
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const rates = JSON.parse(raw);
-      const key = `${workerId}_${productId}`;
-      if (typeof rates[key] === "number" && rates[key] > 0) {
-        return rates[key];
-      }
-    }
-  } catch (e) {
-    console.error("Failed to read worker product rates:", e);
+  if (dbRatesMap && typeof dbRatesMap[key] === "number" && dbRatesMap[key] >= 0) {
+    return dbRatesMap[key];
   }
 
   return getDefaultWorkerPieceRate(workerName, productPrice, category);

@@ -39,14 +39,14 @@ export async function getAuthenticatedUser(
         const idNum = parseInt(session.user.id, 10);
         if (!isNaN(idNum)) {
           const user = await db.orm.public.User.where({ id: idNum }).first();
-          if (user) return user as User;
+          if (user && user.role === "OWNER") return user as User;
         }
       }
       if (session.user.email) {
         const user = await db.orm.public.User.where({
           email: session.user.email.toLowerCase().trim(),
         }).first();
-        if (user) return user as User;
+        if (user && user.role === "OWNER") return user as User;
       }
     }
 
@@ -83,10 +83,9 @@ export async function getAuthenticatedUser(
           const user = await withDbRetry(() =>
             db.orm.public.User.where({ id: parsed.id }).first()
           );
-          if (user) return user as User;
-        } catch {
-          // If transient DB network/DNS failure, gracefully fall back to the valid cookie session
-          return parsed as User;
+          if (user && user.role === "OWNER") return user as User;
+        } catch (dbErr) {
+          console.error("Failed to validate auth_session against database:", dbErr);
         }
       }
     }
@@ -137,4 +136,8 @@ export async function requireAuth(
   }
 
   return { user };
+}
+
+export function getWorkspaceOwnerId(user: { id: number; ownerId?: number | null }): number {
+  return user.ownerId ?? user.id;
 }

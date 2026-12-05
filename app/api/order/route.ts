@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "../../../src/prisma/db";
-import { requireAuth } from "../../../src/lib/auth";
+import { requireAuth, getWorkspaceOwnerId } from "../../../src/lib/auth";
 import { parseOrderPayment } from "../../../src/lib/orderUtils";
 import { withDbRetry } from "../../../src/lib/dbRetry";
 import { OrderStatus, PaymentMethod } from "../../../src/types";
@@ -17,7 +17,7 @@ type CreateOrderInput = {
     name: string;
     phone?: string;
     address?: string;
-    role?: "USER" | "SHOPKEEPER";
+    role?: "RETAILER" | "SHOPKEEPER";
   };
   items: OrderItemInput[];
   shippingAddress?: string;
@@ -34,12 +34,12 @@ class HttpError extends Error {
 const isPositiveInt = (n: unknown): n is number =>
   Number.isInteger(n) && (n as number) > 0;
 
-// GET /api/order - Retrieve all orders with customer and line items (RBAC protected)
+// GET /api/order - Retrieve orders scoped to current owner workspace
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth(req);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
-    const currentUser = auth.user;
+    const ownerId = getWorkspaceOwnerId(auth.user);
 
     const { searchParams } = new URL(req.url);
     const statusParam = searchParams.get("status") as OrderStatus | null;
@@ -47,28 +47,21 @@ export async function GET(req: NextRequest) {
 
     let orders = await withDbRetry(async () =>
       await db.orm.public.Order
+        .where({ ownerId })
         .include("user")
         .include("items", (items) => items.include("product"))
         .orderBy((o) => o.createdAt.desc())
         .all()
     );
 
-    // RBAC: Buyers/Customers can ONLY view their own orders
-    if (currentUser.role === "USER" || currentUser.role === "SHOPKEEPER") {
-      orders = orders.filter((o) => o.userId === currentUser.id);
-    } else if (userIdParam) {
+    if (userIdParam) {
       const uId = Number(userIdParam);
       if (Number.isInteger(uId) && uId > 0) {
         orders = orders.filter((o) => o.userId === uId);
       }
     }
 
-    if (
-      statusParam &&
-      ["PENDING", "IN_PRODUCTION", "READY", "DELIVERED", "CANCELLED"].includes(
-        statusParam
-      )
-    ) {
+    if (statusParam && ["PENDING", "DELIVERED"].includes(statusParam)) {
       orders = orders.filter((o) => o.status === statusParam);
     }
 
@@ -95,21 +88,19 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/order - Place a new order with stock reduction & due amount update (RBAC protected)
+// POST /api/order - Place a new order with stock reduction & due amount update
 export async function POST(req: NextRequest) {
   try {
-    const auth = await requireAuth(req);
+    const auth = await requireAuth(req, ["OWNER"]);
     if (auth.error) return auth.error;
     const currentUser = auth.user;
+    const ownerId = getWorkspaceOwnerId(currentUser);
 
     const body = (await req.json()) as CreateOrderInput;
     const { userId, newCustomer, items, shippingAddress, paymentMethod, paidAmount } = body;
 
-    // RBAC: Customers can ONLY place orders for themselves; staff/owners can place for any valid user or new customer
     let targetUserId = userId;
-    if (currentUser.role === "USER" || currentUser.role === "SHOPKEEPER") {
-      targetUserId = currentUser.id;
-    } else if (!isPositiveInt(targetUserId) && (!newCustomer || !newCustomer.name?.trim())) {
+    if (!isPositiveInt(targetUserId) && (!newCustomer || !newCustomer.name?.trim())) {
       targetUserId = currentUser.id;
     }
 
@@ -180,18 +171,21 @@ export async function POST(req: NextRequest) {
           name: newCustomer.name.trim(),
           phone: newCustomer.phone?.trim() || null,
           address: newCustomer.address?.trim() || shippingAddress?.trim() || null,
-          role: newCustomer.role === "SHOPKEEPER" ? "SHOPKEEPER" : "USER",
+          role: newCustomer.role === "SHOPKEEPER" ? "SHOPKEEPER" : "RETAILER",
+          ownerId,
           dueAmount: 0,
         });
         resolvedUserId = createdCustomer.id;
       }
 
       const user = await tx.orm.public.User.where({ id: resolvedUserId }).first();
-      if (!user) throw new HttpError(404, "User not found");
+      if (!user || (user.ownerId !== ownerId && user.id !== ownerId)) {
+        throw new HttpError(404, "Customer not found in this workspace");
+      }
 
-      // Verify stock availability
+      // Verify stock availability within current workspace
       for (const [productId, qty] of aggregatedQty) {
-        const product = await tx.orm.public.Product.where({ id: productId }).first();
+        const product = await tx.orm.public.Product.where({ id: productId, ownerId }).first();
         if (!product) {
           throw new HttpError(404, `Product ID ${productId} not found`);
         }
@@ -212,6 +206,7 @@ export async function POST(req: NextRequest) {
 
       // Create Order
       const createdOrder = await tx.orm.public.Order.create({
+        ownerId,
         userId: resolvedUserId,
         status: "PENDING",
         totalAmount,
@@ -233,8 +228,8 @@ export async function POST(req: NextRequest) {
 
       // Reduce product stock
       for (const [productId, qty] of aggregatedQty) {
-        const product = await tx.orm.public.Product.where({ id: productId }).first();
-        await tx.orm.public.Product.where({ id: productId }).update({
+        const product = await tx.orm.public.Product.where({ id: productId, ownerId }).first();
+        await tx.orm.public.Product.where({ id: productId, ownerId }).update({
           quantity: product!.quantity - qty,
         });
       }
@@ -252,6 +247,7 @@ export async function POST(req: NextRequest) {
         const finalMethod: PaymentMethod = validMethods.includes(upperMethod) ? upperMethod : "UPI";
 
         paymentRecord = await tx.orm.public.Payment.create({
+          ownerId,
           userId: resolvedUserId,
           amount: upfrontPayment,
           method: finalMethod,
