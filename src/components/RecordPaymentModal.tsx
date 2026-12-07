@@ -144,14 +144,13 @@ export function RecordPaymentModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Record Payment"
-      subtitle="Log money received from a party"
       icon={<CreditCardIcon className="w-4 h-4" />}
       maxWidth="max-w-lg"
       zIndex="z-[60]"
       closeLabel="Close payment dialog"
     >
       <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
           {error && (
             <div
               role="alert"
@@ -214,7 +213,7 @@ export function RecordPaymentModal({
             </div>
 
             {isCustomerDropdownOpen && (
-              <div className="mt-1.5 bg-[#1E2127] rounded-xl border border-[#2B2F38] max-h-44 overflow-y-auto divide-y divide-[#2B2F38]">
+              <div className="mt-1.5 bg-[#181D28] rounded-xl border border-white/[0.08] max-h-44 overflow-y-auto divide-y divide-white/[0.07]">
                 {filteredParties.length > 0 ? (
                   filteredParties.map((u) => {
                     const isSelected = u.id === selectedUserId;
@@ -238,7 +237,7 @@ export function RecordPaymentModal({
                           setIsCustomerDropdownOpen(false);
                         }}
                         className={`w-full px-3.5 py-2 text-left flex items-center justify-between transition-colors cursor-pointer ${
-                          isSelected ? "bg-[#172B25] text-[#52B79B]" : "hover:bg-[#16181C] text-[#F3F2EE]"
+                          isSelected ? "bg-[#172B25] text-[#52B79B]" : "hover:bg-[#131720] text-[#F3F2EE]"
                         }`}
                       >
                         <div className="min-w-0 pr-2">
@@ -271,7 +270,7 @@ export function RecordPaymentModal({
           </div>
 
           {currentCustomer && (
-            <div className="bg-[#1E2127] border border-[#2B2F38] p-3 rounded-lg flex items-center justify-between gap-2">
+            <div className="bg-[#181D28] border border-white/[0.08] p-3 rounded-lg flex items-center justify-between gap-2">
               <div>
                 <p className="text-[11px] text-[#8D8A82]">
                   Current Outstanding Balance
@@ -328,7 +327,7 @@ export function RecordPaymentModal({
                   className={`py-2 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                     method === m.id
                       ? "bg-[#172B25] border-[#52B79B] text-[#52B79B]"
-                      : "bg-[#16181C] border-[#2B2F38] text-[#B8B5AD] hover:bg-[#1E2127]"
+                      : "bg-[#131720] border-white/[0.08] text-[#B8B5AD] hover:bg-[#181D28]"
                   }`}
                 >
                   {m.label}
@@ -355,7 +354,7 @@ export function RecordPaymentModal({
             />
           </div>
 
-          <div className="p-3 rounded-lg bg-[#1E2127] border border-[#2B2F38] flex items-center justify-between text-xs">
+          <div className="p-3 rounded-lg bg-[#181D28] border border-white/[0.08] flex items-center justify-between text-xs">
             <span className="text-[#B8B5AD]">Balance after receipt</span>
             <span className="font-semibold text-[#F3F2EE] tabular-nums">
               {formatInr(Math.max(0, remainingDue))}
@@ -363,7 +362,7 @@ export function RecordPaymentModal({
           </div>
         </div>
 
-        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-[#2B2F38] bg-[#16181C] flex items-center justify-end gap-2">
+        <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-white/[0.07] bg-[#0F131A]/90 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

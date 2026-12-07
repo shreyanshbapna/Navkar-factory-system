@@ -123,14 +123,13 @@ export function AddExpenditureModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Add Expenditure"
-      subtitle="Log workshop expense and adjust payment ledger"
       icon={<CreditCardIcon className="w-4 h-4" />}
       maxWidth="max-w-lg"
       zIndex="z-[60]"
       closeLabel="Close expenditure modal"
     >
       <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
           {error && (
             <div
               role="alert"
@@ -177,7 +176,7 @@ export function AddExpenditureModal({
                   className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                     expenseType === t
                       ? "bg-[#2B2113] border-[#D97706] text-[#FBBF24]"
-                      : "bg-[#16181C] border-[#2B2F38] text-[#B8B5AD] hover:bg-[#1E2127]"
+                      : "bg-[#131720] border-white/[0.08] text-[#B8B5AD] hover:bg-[#181D28]"
                   }`}
                 >
                   {t}
@@ -187,7 +186,7 @@ export function AddExpenditureModal({
           </div>
 
           {expenseType === "Labour Wage" && craftsmen.length > 0 && (
-            <div className="p-3 rounded-lg bg-[#1E2127] border border-[#2B2F38] space-y-2">
+            <div className="p-3 rounded-lg bg-[#181D28] border border-white/[0.08] space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor={craftsmanId}
@@ -211,7 +210,7 @@ export function AddExpenditureModal({
                 onChange={(e) =>
                   setSelectedCraftsmanId(e.target.value ? Number(e.target.value) : "")
                 }
-                className="field-input w-full px-3 py-2 text-xs bg-[#16181C] text-[#F3F2EE]"
+                className="field-input w-full px-3 py-2 text-xs bg-[#131720] text-[#F3F2EE]"
               >
                 <option value="">General labour expense (no specific craftsman)</option>
                 {craftsmen.map((c) => (
@@ -260,7 +259,7 @@ export function AddExpenditureModal({
                   className={`py-2 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                     method === m.id
                       ? "bg-[#172B25] border-[#52B79B] text-[#52B79B]"
-                      : "bg-[#16181C] border-[#2B2F38] text-[#B8B5AD] hover:bg-[#1E2127]"
+                      : "bg-[#131720] border-white/[0.08] text-[#B8B5AD] hover:bg-[#181D28]"
                   }`}
                 >
                   {m.label}
@@ -288,7 +287,7 @@ export function AddExpenditureModal({
           </div>
         </div>
 
-        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-[#2B2F38] bg-[#16181C] flex items-center justify-end gap-2">
+        <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-white/[0.07] bg-[#0F131A]/90 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

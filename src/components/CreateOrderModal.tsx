@@ -47,7 +47,7 @@ function ProductThumbnail({
 
   return (
     <div
-      className={`${size} rounded-lg bg-[#252931] border border-[#2B2F38] shrink-0 relative flex items-center justify-center overflow-hidden select-none`}
+      className={`${size} rounded-lg bg-[#202736] border border-white/[0.08] shrink-0 relative flex items-center justify-center overflow-hidden select-none`}
     >
       <PackageIcon className="w-4 h-4 text-[#8D8A82]" />
       {src && !error && !isKnownBroken && (
@@ -427,14 +427,13 @@ export function CreateOrderModal({
         isOpen={isOpen}
         onClose={onClose}
         title="Create Order"
-        subtitle="Select furniture pieces, customer, and payment terms"
         icon={<ShoppingCartIcon className="w-4 h-4" />}
         maxWidth="max-w-xl"
         closeLabel="Close create order modal"
       >
         {/* Step Bar */}
         <div
-          className="flex flex-wrap items-center border-b border-[#2B2F38] bg-[#1E2127] px-4 sm:px-5 py-2.5 gap-2 text-xs font-medium shrink-0"
+          className="flex flex-wrap items-center border-b border-white/[0.08] bg-[#181D28] px-4 sm:px-5 py-2.5 gap-2 text-xs font-medium shrink-0"
           role="tablist"
           aria-label="Order creation steps"
         >
@@ -445,7 +444,7 @@ export function CreateOrderModal({
             onClick={() => setActiveTab("products")}
             className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               activeTab === "products"
-                ? "bg-[#16181C] text-[#F3F2EE] border border-[#2B2F38] shadow-2xs"
+                ? "bg-[#131720] text-[#F3F2EE] border border-white/[0.08] shadow-2xs"
                 : "text-[#8D8A82] hover:text-[#F3F2EE]"
             }`}
           >
@@ -473,7 +472,7 @@ export function CreateOrderModal({
             onClick={handleProceedToCustomerStep}
             className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
               activeTab === "customer"
-                ? "bg-[#16181C] text-[#F3F2EE] border border-[#2B2F38] shadow-2xs"
+                ? "bg-[#131720] text-[#F3F2EE] border border-white/[0.08] shadow-2xs"
                 : "text-[#8D8A82] hover:text-[#F3F2EE]"
             }`}
           >
@@ -496,7 +495,7 @@ export function CreateOrderModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+          <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
           {error && (
             <div
               role="alert"
@@ -547,8 +546,8 @@ export function CreateOrderModal({
                 </div>
 
                 {isProductAddOpen && (
-                  <div className="mt-1.5 bg-[#1E2127] rounded-xl border border-[#2B2F38] max-h-60 overflow-hidden flex flex-col divide-y divide-[#2B2F38]">
-                    <div className="px-3 py-2 bg-[#1E2127] flex flex-wrap gap-1.5 items-center">
+                  <div className="mt-1.5 bg-[#181D28] rounded-xl border border-white/[0.08] max-h-60 overflow-hidden flex flex-col divide-y divide-white/[0.07]">
+                    <div className="px-3 py-2 bg-[#181D28] flex flex-wrap gap-1.5 items-center">
                       <span className="text-[11px] font-medium text-[#8D8A82] mr-1">
                         Category:
                       </span>
@@ -560,7 +559,7 @@ export function CreateOrderModal({
                           className={`px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                             selectedCategoryFilter === cat
                               ? "bg-[#2B6E5C] text-white"
-                              : "bg-[#16181C] text-[#B8B5AD] border border-[#2B2F38] hover:bg-[#252931]"
+                              : "bg-[#131720] text-[#B8B5AD] border border-white/[0.08] hover:bg-[#202736]"
                           }`}
                         >
                           {cat}
@@ -568,7 +567,7 @@ export function CreateOrderModal({
                       ))}
                     </div>
 
-                    <div className="overflow-y-auto divide-y divide-[#2B2F38] p-1.5 max-h-44">
+                    <div className="overflow-y-auto divide-y divide-white/[0.07] p-1.5 max-h-44">
                       {matchedProductsToAdd.length > 0 ? (
                         matchedProductsToAdd.map((p) => {
                           const isOutOfStock = p.quantity <= 0;
@@ -583,8 +582,8 @@ export function CreateOrderModal({
                               onClick={() => !isOutOfStock && handleAddProductDirectly(p)}
                               className={`w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-3 transition-colors ${
                                 isOutOfStock
-                                  ? "opacity-45 cursor-not-allowed bg-[#1E2127]"
-                                  : "hover:bg-[#1E2127] cursor-pointer group"
+                                  ? "opacity-45 cursor-not-allowed bg-[#181D28]"
+                                  : "hover:bg-[#181D28] cursor-pointer group"
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
@@ -659,9 +658,9 @@ export function CreateOrderModal({
                     setIsProductAddOpen(true);
                     productSearchInputRef.current?.focus();
                   }}
-                  className="w-full p-6 sm:p-7 text-center bg-[#1E2127] hover:bg-[#252931] border border-dashed border-[#3E4452] rounded-xl cursor-pointer transition-colors space-y-2"
+                  className="w-full p-6 sm:p-7 text-center bg-[#181D28] hover:bg-[#202736] border border-dashed border-[#3E4452] rounded-xl cursor-pointer transition-colors space-y-2"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-[#16181C] text-[#52B79B] border border-[#2B2F38] flex items-center justify-center mx-auto">
+                  <div className="w-10 h-10 rounded-lg bg-[#131720] text-[#52B79B] border border-white/[0.08] flex items-center justify-center mx-auto">
                     <ShoppingCartIcon className="w-5 h-5" />
                   </div>
                   <p className="text-sm font-medium text-[#F3F2EE]">
@@ -680,7 +679,7 @@ export function CreateOrderModal({
                     return (
                       <div
                         key={idx}
-                        className="p-3.5 bg-[#1E2127] border border-[#2B2F38] rounded-xl flex flex-col gap-3"
+                        className="p-3.5 bg-[#181D28] border border-white/[0.08] rounded-xl flex flex-col gap-3"
                       >
                         <button
                           type="button"
@@ -718,19 +717,19 @@ export function CreateOrderModal({
                           </div>
                         </button>
 
-                        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-[#2B2F38]">
+                        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-white/[0.08]">
                           <div>
                             <span className="text-[11px] font-medium text-[#8D8A82] block mb-1">
                               Qty
                             </span>
-                            <div className="flex items-center border border-[#2B2F38] rounded-lg overflow-hidden bg-[#16181C] focus-within:border-[#52B79B] focus-within:ring-2 focus-within:ring-[#52B79B]/15">
+                            <div className="flex items-center border border-white/[0.08] rounded-lg overflow-hidden bg-[#131720] focus-within:border-[#52B79B] focus-within:ring-2 focus-within:ring-[#52B79B]/15">
                               <button
                                 type="button"
                                 aria-label="Decrease quantity"
                                 onClick={() =>
                                   handleQuantityChange(idx, item.quantity - 1, stock)
                                 }
-                                className="px-2.5 py-1 text-xs font-semibold text-[#B8B5AD] hover:bg-[#252931] cursor-pointer"
+                                className="px-2.5 py-1 text-xs font-semibold text-[#B8B5AD] hover:bg-[#202736] cursor-pointer"
                               >
                                 &minus;
                               </button>
@@ -743,7 +742,7 @@ export function CreateOrderModal({
                                 onChange={(e) =>
                                   handleQuantityChange(idx, Number(e.target.value), stock)
                                 }
-                                className="w-10 text-center text-xs font-semibold bg-[#16181C] text-[#F3F2EE] py-1 tabular-nums focus-visible:outline-2 focus-visible:outline-[#52B79B] focus-visible:outline-offset-[-2px]"
+                                className="w-10 text-center text-xs font-semibold bg-[#131720] text-[#F3F2EE] py-1 tabular-nums focus-visible:outline-2 focus-visible:outline-[#52B79B] focus-visible:outline-offset-[-2px]"
                               />
                               <button
                                 type="button"
@@ -751,7 +750,7 @@ export function CreateOrderModal({
                                 onClick={() =>
                                   handleQuantityChange(idx, item.quantity + 1, stock)
                                 }
-                                className="px-2.5 py-1 text-xs font-semibold text-[#B8B5AD] hover:bg-[#252931] cursor-pointer"
+                                className="px-2.5 py-1 text-xs font-semibold text-[#B8B5AD] hover:bg-[#202736] cursor-pointer"
                               >
                                 +
                               </button>
@@ -801,7 +800,7 @@ export function CreateOrderModal({
                 </div>
               )}
 
-              <div className="p-4 rounded-xl bg-[#1E2127] border border-[#2B2F38] flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-[#181D28] border border-white/[0.08] flex items-center justify-between">
                 <span className="text-xs font-medium text-[#B8B5AD]">
                   Total Order Amount
                 </span>
@@ -815,7 +814,7 @@ export function CreateOrderModal({
           {/* Step 2: Customer & Payment */}
           {activeTab === "customer" && (
             <div className="space-y-5">
-              <div className="p-3 bg-[#1E2127] rounded-xl border border-[#2B2F38] flex items-center justify-between text-xs">
+              <div className="p-3 bg-[#181D28] rounded-xl border border-white/[0.08] flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-[#F3F2EE]">
                     {items.length} {items.length === 1 ? "item" : "items"} ({totalUnits} pcs)
@@ -835,21 +834,21 @@ export function CreateOrderModal({
               </div>
 
               {/* Customer Section */}
-              <div className="p-4 sm:p-5 rounded-xl border border-[#2B2F38] space-y-4">
+              <div className="p-4 sm:p-5 rounded-xl border border-white/[0.08] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[#F3F2EE] inline-flex items-center gap-1.5">
                     <UsersIcon className="w-4 h-4 text-[#52B79B]" />
                     Customer Details *
                   </span>
 
-                  <div className="inline-flex items-center bg-[#1E2127] p-1 rounded-lg text-xs font-medium border border-[#2B2F38] self-start sm:self-auto">
+                  <div className="inline-flex items-center bg-[#181D28] p-1 rounded-lg text-xs font-medium border border-white/[0.08] self-start sm:self-auto">
                     <button
                       type="button"
                       onClick={() => setCustomerMode("existing")}
                       aria-pressed={customerMode === "existing"}
                       className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
                         customerMode === "existing"
-                          ? "bg-[#16181C] text-[#F3F2EE] shadow-2xs border border-[#2B2F38]"
+                          ? "bg-[#131720] text-[#F3F2EE] shadow-2xs border border-white/[0.08]"
                           : "text-[#8D8A82] hover:text-[#F3F2EE]"
                       }`}
                     >
@@ -864,7 +863,7 @@ export function CreateOrderModal({
                       aria-pressed={customerMode === "new"}
                       className={`px-3 py-1 rounded-md transition-colors cursor-pointer ${
                         customerMode === "new"
-                          ? "bg-[#16181C] text-[#F3F2EE] shadow-2xs border border-[#2B2F38]"
+                          ? "bg-[#131720] text-[#F3F2EE] shadow-2xs border border-white/[0.08]"
                           : "text-[#8D8A82] hover:text-[#F3F2EE]"
                       }`}
                     >
@@ -876,7 +875,7 @@ export function CreateOrderModal({
                 {customerMode === "existing" ? (
                   <div>
                     {selectedUser ? (
-                      <div className="p-4 bg-[#1E2127] rounded-xl border border-[#2B4F45] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="p-4 bg-[#181D28] rounded-xl border border-[#2B4F45] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="w-9 h-9 rounded-lg bg-[#172B25] text-[#52B79B] font-semibold flex items-center justify-center text-xs shrink-0">
                             {selectedUser.name.slice(0, 2).toUpperCase()}
@@ -937,14 +936,14 @@ export function CreateOrderModal({
                         </div>
 
                         {isCustomerDropdownOpen && (
-                          <div className="mt-1.5 bg-[#1E2127] rounded-xl border border-[#2B2F38] max-h-44 overflow-y-auto divide-y divide-[#2B2F38]">
+                          <div className="mt-1.5 bg-[#181D28] rounded-xl border border-white/[0.08] max-h-44 overflow-y-auto divide-y divide-white/[0.07]">
                             {filteredCustomers.length > 0 ? (
                               filteredCustomers.map((u) => (
                                 <button
                                   key={u.id}
                                   type="button"
                                   onClick={() => handleSelectCustomer(u)}
-                                  className="w-full p-3 text-left hover:bg-[#1E2127] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                                  className="w-full p-3 text-left hover:bg-[#181D28] transition-colors flex items-center justify-between gap-2 cursor-pointer"
                                 >
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-2">
@@ -1047,7 +1046,7 @@ export function CreateOrderModal({
                           className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                             newRole === "RETAILER"
                               ? "bg-[#172B25] text-[#52B79B] border-[#52B79B]"
-                              : "bg-[#16181C] text-[#B8B5AD] border-[#2B2F38]"
+                              : "bg-[#131720] text-[#B8B5AD] border-white/[0.08]"
                           }`}
                         >
                           Retailer
@@ -1059,7 +1058,7 @@ export function CreateOrderModal({
                           className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                             newRole === "SHOPKEEPER"
                               ? "bg-[#2B2113] text-[#FBBF24] border-[#D97706]"
-                              : "bg-[#16181C] text-[#B8B5AD] border-[#2B2F38]"
+                              : "bg-[#131720] text-[#B8B5AD] border-white/[0.08]"
                           }`}
                         >
                           Shopkeeper
@@ -1092,7 +1091,7 @@ export function CreateOrderModal({
               </div>
 
               {/* Shipping Address */}
-              <div className="p-4 rounded-xl border border-[#2B2F38]">
+              <div className="p-4 rounded-xl border border-white/[0.08]">
                 <label
                   htmlFor={shippingId}
                   className="block text-xs font-medium text-[#B8B5AD] mb-1.5"
@@ -1111,7 +1110,7 @@ export function CreateOrderModal({
               </div>
 
               {/* Payment & Settlement */}
-              <div className="p-4 sm:p-5 rounded-xl border border-[#2B2F38] space-y-4">
+              <div className="p-4 sm:p-5 rounded-xl border border-white/[0.08] space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#F3F2EE] inline-flex items-center gap-1.5">
                     <CreditCardIcon className="w-4 h-4 text-[#52B79B]" />
@@ -1136,7 +1135,7 @@ export function CreateOrderModal({
                         className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                           paymentMethod === method
                             ? "bg-[#172B25] text-[#52B79B] border-[#52B79B]"
-                            : "bg-[#16181C] text-[#B8B5AD] border-[#2B2F38] hover:bg-[#1E2127]"
+                            : "bg-[#131720] text-[#B8B5AD] border-white/[0.08] hover:bg-[#181D28]"
                         }`}
                       >
                         {method === "UPI" && "UPI / QR"}
@@ -1160,7 +1159,7 @@ export function CreateOrderModal({
                       className={`p-3 rounded-xl text-left border transition-colors cursor-pointer ${
                         paymentMode === "FULL"
                           ? "bg-[#172B25] border-[#52B79B]"
-                          : "bg-[#16181C] border-[#2B2F38] hover:bg-[#1E2127]"
+                          : "bg-[#131720] border-white/[0.08] hover:bg-[#181D28]"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -1183,7 +1182,7 @@ export function CreateOrderModal({
                       className={`p-3 rounded-xl text-left border transition-colors cursor-pointer ${
                         paymentMode === "PARTIAL"
                           ? "bg-[#172B25] border-[#52B79B]"
-                          : "bg-[#16181C] border-[#2B2F38] hover:bg-[#1E2127]"
+                          : "bg-[#131720] border-white/[0.08] hover:bg-[#181D28]"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -1206,7 +1205,7 @@ export function CreateOrderModal({
                       className={`p-3 rounded-xl text-left border transition-colors cursor-pointer ${
                         paymentMode === "CREDIT"
                           ? "bg-[#2B2113] border-[#D97706]"
-                          : "bg-[#16181C] border-[#2B2F38] hover:bg-[#1E2127]"
+                          : "bg-[#131720] border-white/[0.08] hover:bg-[#181D28]"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -1225,7 +1224,7 @@ export function CreateOrderModal({
                 </div>
 
                 {paymentMode === "PARTIAL" && (
-                  <div className="p-3.5 bg-[#1E2127] rounded-xl border border-[#2B2F38] space-y-3">
+                  <div className="p-3.5 bg-[#181D28] rounded-xl border border-white/[0.08] space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <label
                         htmlFor={partialAmountId}
@@ -1268,7 +1267,7 @@ export function CreateOrderModal({
                   </div>
                 )}
 
-                <div className="p-3.5 rounded-xl bg-[#1E2127] border border-[#2B2F38] space-y-2 text-xs">
+                <div className="p-3.5 rounded-xl bg-[#181D28] border border-white/[0.08] space-y-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[#B8B5AD]">Total Order Amount</span>
                     <span className="font-semibold text-[#F3F2EE] tabular-nums">
@@ -1283,7 +1282,7 @@ export function CreateOrderModal({
                       &minus; {formatInr(actualPaidAmount)}
                     </span>
                   </div>
-                  <div className="pt-2 border-t border-[#2B2F38] flex items-center justify-between">
+                  <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between">
                     <span className="font-semibold text-[#F3F2EE]">Added to Due</span>
                     <span
                       className={`font-semibold text-sm tabular-nums ${
@@ -1294,7 +1293,7 @@ export function CreateOrderModal({
                     </span>
                   </div>
                   {selectedUser && (
-                    <div className="pt-2 border-t border-[#2B2F38] flex items-center justify-between text-[11px] text-[#8D8A82]">
+                    <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-[#8D8A82]">
                       <span>{selectedUser.name}&apos;s new total due</span>
                       <span className="font-semibold text-[#F3F2EE] tabular-nums">
                         {formatInr(selectedUser.dueAmount + remainingDue)}
@@ -1308,7 +1307,7 @@ export function CreateOrderModal({
           </div>
 
           {/* Actions Bar */}
-          <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-[#2B2F38] bg-[#16181C] flex flex-wrap items-center justify-between gap-2">
+          <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-white/[0.07] bg-[#0F131A]/90 flex flex-wrap items-center justify-between gap-2">
             {activeTab === "customer" ? (
               <button
                 type="button"
@@ -1386,7 +1385,7 @@ export function CreateOrderModal({
         zIndex="z-[60]"
         closeLabel="Close swap piece dialog"
       >
-        <div className="p-3 border-b border-[#2B2F38] bg-[#16181C]">
+        <div className="p-3 border-b border-white/[0.08] bg-[#131720]">
           <label htmlFor={swapSearchId} className="sr-only">
             Search replacement furniture piece
           </label>
@@ -1404,7 +1403,7 @@ export function CreateOrderModal({
           </div>
         </div>
 
-        <div className="p-2 overflow-y-auto divide-y divide-[#2B2F38] max-h-96">
+        <div className="p-2 overflow-y-auto divide-y divide-white/[0.07] max-h-96">
           {matchedProductsForSwap.map((p) => {
             const isOutOfStock = p.quantity <= 0;
             return (
@@ -1415,8 +1414,8 @@ export function CreateOrderModal({
                 onClick={() => !isOutOfStock && handleSwapProductInPlace(p)}
                 className={`w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-3 transition-colors ${
                   isOutOfStock
-                    ? "opacity-45 cursor-not-allowed bg-[#1E2127]"
-                    : "hover:bg-[#1E2127] cursor-pointer group"
+                    ? "opacity-45 cursor-not-allowed bg-[#181D28]"
+                    : "hover:bg-[#181D28] cursor-pointer group"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">

@@ -22,11 +22,13 @@ import {
   PanelLeftOpenIcon,
   MenuIcon,
   CloseIcon,
+  FileTextIcon,
 } from "../src/components/icons";
 import { ToastContainer, ToastMessage } from "../src/components/Toast";
 import { OrdersTab } from "../src/components/OrdersTab";
 import { ProductsTab } from "../src/components/ProductsTab";
 import { KhatabookTab } from "../src/components/KhatabookTab";
+import { DailyProductionTab } from "../src/components/DailyProductionTab";
 import { LabourTab } from "../src/components/LabourTab";
 import { ContactsTab } from "../src/components/ContactsTab";
 import { OrderAnalysisBoard } from "../src/components/OrderAnalysisBoard";
@@ -44,6 +46,7 @@ type ActiveTab =
   | "analysis"
   | "orders"
   | "products"
+  | "daily"
   | "khatabook"
   | "contacts"
   | "labour";
@@ -227,9 +230,10 @@ export default function Home() {
       { id: "analysis", label: "Analysis Board", icon: TrendingUpIcon },
       { id: "orders", label: "Orders", icon: ShoppingCartIcon },
       { id: "products", label: "Products & Stock", icon: PackageIcon },
+      { id: "daily", label: "Daily Production", icon: HammerIcon },
       { id: "contacts", label: "Contacts", icon: UsersIcon },
       { id: "khatabook", label: "Khatabook", icon: BookOpenIcon },
-      { id: "labour", label: "Labour Operations", icon: HammerIcon },
+      { id: "labour", label: "Labour Operations", icon: FileTextIcon },
     ];
 
   if (!authChecked) {
@@ -558,15 +562,28 @@ export default function Home() {
             />
           )}
 
+          {activeTab === "daily" && (
+            <DailyProductionTab
+              labourCharges={labourCharges}
+              users={users}
+              products={products}
+              payments={payments}
+              onOpenAddLabourCharge={(defaults) => {
+                setLabourModalDefaults(defaults || null);
+                setIsAddLabourChargeOpen(true);
+              }}
+              onUpdated={(msg) => {
+                if (msg) addToast(msg, "success");
+                fetchData();
+              }}
+            />
+          )}
+
           {activeTab === "labour" && (
             <LabourTab
               labourCharges={labourCharges}
               users={users}
               products={products}
-              onOpenAddLabourCharge={(defaults) => {
-                setLabourModalDefaults(defaults || null);
-                setIsAddLabourChargeOpen(true);
-              }}
               onLabourCreated={(msg) => {
                 if (msg) addToast(msg, "success");
                 fetchData();

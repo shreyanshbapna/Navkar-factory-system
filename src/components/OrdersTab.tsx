@@ -63,15 +63,10 @@ export function OrdersTab({
   return (
     <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
-            Orders
-          </h1>
-          <p className="text-sm text-[#8D8A82] mt-1">
-            Track showroom and wholesale orders, payment balances, and invoices.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
+          Orders
+        </h1>
 
         <button
           type="button"
@@ -95,7 +90,7 @@ export function OrdersTab({
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
                 statusFilter === opt.id
                   ? "bg-[#2B6E5C] text-white"
-                  : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#252931] border border-[#2B2F38]"
+                  : "bg-[#181D28] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#202736] border border-white/[0.08]"
               }`}
             >
               {opt.label}
@@ -168,7 +163,7 @@ export function OrdersTab({
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#2B2F38] text-xs">
+                <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.08] text-xs">
                   <div>
                     <span className="text-[#8D8A82] block">Total ({totalUnits} pcs)</span>
                     <span className="font-semibold text-[#F3F2EE] tabular-nums">
@@ -201,7 +196,7 @@ export function OrdersTab({
         <div className="table-scroll">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+              <tr className="bg-[#181D28] text-[#8D8A82] font-medium border-b border-white/[0.08]">
                 <th className="py-3 px-5">Order</th>
                 <th className="py-3 px-4">Date</th>
                 <th className="py-3 px-4">Customer</th>
@@ -210,7 +205,7 @@ export function OrdersTab({
                 <th className="py-3 px-5 text-right">Status &amp; Bill</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
+            <tbody className="divide-y divide-white/[0.07] text-[#B8B5AD]">
               {filteredOrders.length > 0 ? (
                 filteredOrders.map((o) => {
                   const totalUnits =
@@ -224,10 +219,10 @@ export function OrdersTab({
                     <tr
                       key={o.id}
                       onClick={() => onOpenInvoice(o)}
-                      className="hover:bg-[#1E2127] transition-colors cursor-pointer"
+                      className="hover:bg-[#181D28] transition-colors cursor-pointer"
                     >
                       <td className="py-3.5 px-5 whitespace-nowrap">
-                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-md font-semibold text-xs text-[#F3F2EE] bg-[#252931] tabular-nums">
+                        <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-md font-semibold text-xs text-[#F3F2EE] bg-[#202736] tabular-nums">
                           #{o.id}
                         </span>
                       </td>

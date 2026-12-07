@@ -140,18 +140,13 @@ export function OrderAnalysisBoard({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
-            Analysis Board
-          </h1>
-          <p className="text-xs sm:text-sm text-[#8D8A82] mt-1">
-            Live balances, workshop expenditure, and sales performance.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
+          Analysis Board
+        </h1>
 
         <div
-          className="inline-flex items-center bg-[#16181C] border border-[#2B2F38] rounded-lg p-1 self-start sm:self-auto"
+          className="inline-flex items-center bg-[#131720] border border-white/[0.08] rounded-lg p-1 self-start sm:self-auto"
           role="group"
           aria-label="Select financial year"
         >
@@ -177,7 +172,7 @@ export function OrderAnalysisBoard({
       </div>
 
       {/* 1. Unified Balances & Expenditure Strip */}
-      <div className="surface-card overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#2B2F38]">
+      <div className="surface-card overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07]">
         <div className="p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-medium text-[#8D8A82]">
@@ -263,8 +258,8 @@ export function OrderAnalysisBoard({
           </div>
 
           {thisMonth.totalRevenue > 0 ? (
-            <div className="space-y-2.5 pt-3 border-t border-[#2B2F38]">
-              <div className="h-2 w-full rounded-full bg-[#252931] overflow-hidden flex">
+            <div className="space-y-2.5 pt-3 border-t border-white/[0.08]">
+              <div className="h-2 w-full rounded-full bg-[#202736] overflow-hidden flex">
                 {thisMonth.retail.percentage > 0 && (
                   <div
                     style={{ width: `${thisMonth.retail.percentage}%` }}
@@ -304,7 +299,7 @@ export function OrderAnalysisBoard({
               </div>
             </div>
           ) : (
-            <p className="text-xs text-[#8D8A82] pt-3 border-t border-[#2B2F38]">
+            <p className="text-xs text-[#8D8A82] pt-3 border-t border-white/[0.08]">
               No orders recorded this month yet.
             </p>
           )}
@@ -328,7 +323,7 @@ export function OrderAnalysisBoard({
           </div>
 
           {fullYear.totalYearOrdersCount > 0 ? (
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-[#2B2F38] text-xs text-[#B8B5AD] tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-white/[0.08] text-xs text-[#B8B5AD] tabular-nums">
               <span>
                 Orders:{" "}
                 <strong className="text-[#F3F2EE]">
@@ -355,7 +350,7 @@ export function OrderAnalysisBoard({
               )}
             </div>
           ) : (
-            <p className="text-xs text-[#8D8A82] pt-3 border-t border-[#2B2F38]">
+            <p className="text-xs text-[#8D8A82] pt-3 border-t border-white/[0.08]">
               No sales recorded for {selectedYear} yet.
             </p>
           )}
@@ -394,9 +389,9 @@ export function OrderAnalysisBoard({
                 {[1, 0.5, 0].map((ratio) => (
                   <div
                     key={ratio}
-                    className="w-full border-b border-dashed border-[#2B2F38]/70 flex items-end"
+                    className="w-full border-b border-dashed border-white/[0.08]/70 flex items-end"
                   >
-                    <span className="text-[10px] text-[#8D8A82] tabular-nums pr-2 -translate-y-1 bg-[#16181C]">
+                    <span className="text-[10px] text-[#8D8A82] tabular-nums pr-2 -translate-y-1 bg-[#131720]">
                       {formatCompactInr(Math.round(scaleTop * ratio))}
                     </span>
                   </div>
@@ -462,7 +457,7 @@ export function OrderAnalysisBoard({
             </div>
 
             {inspectedMonth && (
-              <div className="px-4 py-2.5 rounded-lg bg-[#1E2127] border border-[#2B2F38] flex flex-wrap items-center justify-between gap-2 text-xs text-[#B8B5AD] tabular-nums">
+              <div className="px-4 py-2.5 rounded-lg bg-[#181D28] border border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs text-[#B8B5AD] tabular-nums">
                 <span className="font-semibold text-[#F3F2EE]">
                   {inspectedMonth.fullMonthName} {selectedYear}
                 </span>
@@ -490,7 +485,7 @@ export function OrderAnalysisBoard({
             )}
           </>
         ) : (
-          <div className="rounded-lg bg-[#1E2127]/60 border border-dashed border-[#2B2F38] px-4 py-10 text-center">
+          <div className="rounded-lg bg-[#181D28]/60 border border-dashed border-white/[0.08] px-4 py-10 text-center">
             <p className="text-sm font-medium text-[#F3F2EE]">
               No activity recorded in {selectedYear} yet
             </p>

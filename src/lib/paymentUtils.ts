@@ -57,6 +57,37 @@ export function isPaymentGiven(
 }
 
 /**
+ * Determines whether a payment entry logs raw material usage (non-monetary inventory tracking).
+ */
+export function isRawMaterialUsagePayment(note?: string | null): boolean {
+  return Boolean(note && note.trim().toLowerCase().startsWith("[raw_used|"));
+}
+
+/**
+ * Parses raw material product ID, quantity used, name, and optional note from a usage Payment.note.
+ */
+export function parseRawMaterialUsagePayment(note?: string | null): {
+  productId: number | null;
+  quantity: number;
+  productName: string;
+  extraNote: string;
+} {
+  if (!note) {
+    return { productId: null, quantity: 0, productName: "Raw Material", extraNote: "" };
+  }
+  const match = note.match(/^\[RAW_USED\|(\d+)\|(\d+)\|([^\]]+)\](?:\s*—\s*(.*))?$/i);
+  if (match) {
+    return {
+      productId: Number(match[1]) || null,
+      quantity: Number(match[2]) || 0,
+      productName: match[3].trim() || "Raw Material",
+      extraNote: (match[4] || "").trim(),
+    };
+  }
+  return { productId: null, quantity: 0, productName: note.trim(), extraNote: "" };
+}
+
+/**
  * Strips internal payout/expense prefix markers from a payment note for display.
  */
 export function cleanPaymentNote(note?: string | null, isGiven?: boolean): string {

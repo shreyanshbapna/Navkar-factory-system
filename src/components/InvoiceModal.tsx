@@ -183,7 +183,7 @@ export function InvoiceModal({
         className="p-5 sm:p-8 overflow-y-auto space-y-6 print:space-y-4 print:p-6 print:overflow-visible print:bg-white print:text-black"
       >
         {/* Brand & Invoice Meta */}
-        <div className="flex flex-col sm:flex-row justify-between gap-4 border-b border-[#2B2F38] pb-5">
+        <div className="flex flex-col sm:flex-row justify-between gap-4 border-b border-white/[0.08] pb-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-[#2B6E5C] text-white flex items-center justify-center font-heading font-bold text-base shrink-0 print:border print:border-black print:bg-white print:text-black">
               NF
@@ -209,7 +209,7 @@ export function InvoiceModal({
         </div>
 
         {/* Customer & Shipping */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#1E2127] print:bg-slate-50 p-4 rounded-xl border border-[#2B2F38]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#181D28] print:bg-slate-50 p-4 rounded-xl border border-white/[0.08]">
           <div>
             <span className="text-[11px] font-medium text-[#8D8A82] block mb-1">
               Billed To
@@ -234,7 +234,7 @@ export function InvoiceModal({
             <p className="text-xs text-[#B8B5AD]">
               {order.shippingAddress || "Self-pickup from Showroom"}
             </p>
-            <div className="mt-2.5 pt-2 border-t border-[#2B2F38] print:hidden no-print">
+            <div className="mt-2.5 pt-2 border-t border-white/[0.08] print:hidden no-print">
               <span className="text-[11px] text-[#8D8A82] block">
                 Customer Total Khata Due
               </span>
@@ -256,10 +256,10 @@ export function InvoiceModal({
             <span className="text-[#8D8A82] tabular-nums">{totalPieces} total units</span>
           </div>
 
-          <div className="border border-[#2B2F38] rounded-xl overflow-x-auto">
+          <div className="border border-white/[0.08] rounded-xl overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+                <tr className="bg-[#181D28] text-[#8D8A82] font-medium border-b border-white/[0.08]">
                   <th className="py-2.5 px-4 w-10">#</th>
                   <th className="py-2.5 px-4">Furniture Piece</th>
                   <th className="py-2.5 px-4 text-center hidden sm:table-cell">Category</th>
@@ -268,7 +268,7 @@ export function InvoiceModal({
                   <th className="py-2.5 px-4 text-right">Subtotal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
+              <tbody className="divide-y divide-white/[0.07] text-[#B8B5AD]">
                 {order.items && order.items.length > 0 ? (
                   order.items.map((item, idx) => {
                     const lineTotal = item.quantity * item.unitPrice;
@@ -308,8 +308,8 @@ export function InvoiceModal({
                   </tr>
                 )}
               </tbody>
-              <tfoot className="bg-[#1E2127]">
-                <tr className="border-t border-[#2B2F38]">
+              <tfoot className="bg-[#181D28]">
+                <tr className="border-t border-white/[0.08]">
                   <td colSpan={4} className="py-2.5 px-4 text-[#8D8A82] hidden sm:table-cell">
                     Payment Mode: <strong className="text-[#F3F2EE]">{paymentMethodLabel}</strong>
                   </td>
@@ -324,7 +324,7 @@ export function InvoiceModal({
                   </td>
                 </tr>
 
-                <tr className="border-t border-[#2B2F38]">
+                <tr className="border-t border-white/[0.08]">
                   <td colSpan={4} className="py-2.5 px-4 text-[#8D8A82] hidden sm:table-cell">
                     {orderDue === 0 ? "Full payment received" : "Advance payment received"}
                   </td>
@@ -339,7 +339,7 @@ export function InvoiceModal({
                   </td>
                 </tr>
 
-                <tr className="border-t-2 border-[#2B2F38] bg-[#16181C]">
+                <tr className="border-t-2 border-white/[0.08] bg-[#131720]">
                   <td colSpan={4} className="py-3 px-4 hidden sm:table-cell" />
                   <td colSpan={3} className="py-3 px-4 sm:hidden" />
                   <td className="py-3 px-4 text-right font-semibold text-sm text-[#F3F2EE]">
@@ -362,7 +362,7 @@ export function InvoiceModal({
         {isEditingDue && (
           <form
             onSubmit={handleSaveDue}
-            className="p-4 rounded-xl bg-[#1E2127] border border-[#2B2F38] space-y-3 no-print"
+            className="p-4 rounded-xl bg-[#181D28] border border-white/[0.08] space-y-3 no-print"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#F3F2EE]">
@@ -422,7 +422,7 @@ export function InvoiceModal({
                   id={dueMethodId}
                   value={dueMethod}
                   onChange={(e) => setDueMethod(e.target.value as PaymentMethod)}
-                  className="field-input w-full px-3 py-2 text-xs font-medium bg-[#16181C] text-[#F3F2EE]"
+                  className="field-input w-full px-3 py-2 text-xs font-medium bg-[#131720] text-[#F3F2EE]"
                 >
                   <option value="UPI">UPI / QR</option>
                   <option value="CASH">Cash</option>
@@ -472,7 +472,7 @@ export function InvoiceModal({
         )}
 
         {/* Management Actions */}
-        <div className="pt-4 border-t border-[#2B2F38] flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
+        <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-2.5 w-full sm:w-auto flex-wrap">
             <label
               htmlFor={statusSelectId}
@@ -486,7 +486,7 @@ export function InvoiceModal({
               disabled={updatingStatus}
               value={order.status}
               onChange={(e) => handleStatusChange(e.target.value as OrderStatus)}
-              className="field-input px-3 py-1.5 text-xs font-medium bg-[#16181C] text-[#F3F2EE] cursor-pointer"
+              className="field-input px-3 py-1.5 text-xs font-medium bg-[#131720] text-[#F3F2EE] cursor-pointer"
             >
               <option value="PENDING">PENDING</option>
               <option value="DELIVERED">DELIVERED</option>

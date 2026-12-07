@@ -33,6 +33,26 @@ export function buildWorkerRateLookup(
 }
 
 /**
+ * Builds a product-level lookup of previously saved labour rates (`productId` -> piece rate),
+ * preferring rate-sheet templates before falling back to recent production charges.
+ */
+export function buildProductRateLookup(
+  labourCharges: LabourCharge[] = []
+): Record<number, number> {
+  const map: Record<number, number> = {};
+  for (const charge of labourCharges) {
+    const rate =
+      typeof charge.ratePerUnit === "number" && charge.ratePerUnit > 0
+        ? charge.ratePerUnit
+        : charge.chargeAmount;
+    if (rate > 0 && (isRateSheetCharge(charge) || map[charge.productId] === undefined)) {
+      map[charge.productId] = rate;
+    }
+  }
+  return map;
+}
+
+/**
  * Calculates a sensible default piece-rate based on craftsman specialty and product value
  */
 export function getDefaultWorkerPieceRate(
@@ -84,11 +104,21 @@ export function getWorkerProductRate(
   workerName: string = "",
   productPrice: number = 10000,
   category: string = "",
-  dbRatesMap?: Record<string, number>
+  dbRatesMap?: Record<string, number>,
+  previousProductRatesMap?: Record<number, number>
 ): number {
   const key = `${workerId}_${productId}`;
 
-  if (typeof window !== "undefined") {
+  if (
+    workerId > 0 &&
+    dbRatesMap &&
+    typeof dbRatesMap[key] === "number" &&
+    dbRatesMap[key] >= 0
+  ) {
+    return dbRatesMap[key];
+  }
+
+  if (workerId > 0 && typeof window !== "undefined") {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -102,8 +132,12 @@ export function getWorkerProductRate(
     }
   }
 
-  if (dbRatesMap && typeof dbRatesMap[key] === "number" && dbRatesMap[key] >= 0) {
-    return dbRatesMap[key];
+  if (
+    previousProductRatesMap &&
+    typeof previousProductRatesMap[productId] === "number" &&
+    previousProductRatesMap[productId] > 0
+  ) {
+    return previousProductRatesMap[productId];
   }
 
   return getDefaultWorkerPieceRate(workerName, productPrice, category);

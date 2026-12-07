@@ -69,11 +69,11 @@ export function ContactsTab({
     },
     LABOUR: {
       label: "Craftsman",
-      style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+      style: "bg-[#202736] text-[#B8B5AD] border-white/[0.08]",
     },
     EMPLOYEE: {
       label: "Employee",
-      style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+      style: "bg-[#202736] text-[#B8B5AD] border-white/[0.08]",
     },
   };
 
@@ -100,15 +100,10 @@ export function ContactsTab({
   return (
     <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
-            Contacts
-          </h1>
-          <p className="text-sm text-[#8D8A82] mt-1">
-            Retail buyers, wholesale shopkeepers, and workshop craftsmen.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
+          Contacts
+        </h1>
 
         <button
           type="button"
@@ -132,7 +127,7 @@ export function ContactsTab({
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
                 roleFilter === tab.id
                   ? "bg-[#2B6E5C] text-white"
-                  : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#252931] border border-[#2B2F38]"
+                  : "bg-[#181D28] text-[#B8B5AD] hover:text-[#F3F2EE] hover:bg-[#202736] border border-white/[0.08]"
               }`}
             >
               {tab.label}
@@ -163,7 +158,7 @@ export function ContactsTab({
           filtered.map((u) => {
             const badge = roleBadge[u.role] || {
               label: u.role,
-              style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+              style: "bg-[#202736] text-[#B8B5AD] border-white/[0.08]",
             };
             return (
               <div
@@ -206,7 +201,7 @@ export function ContactsTab({
                   <p className="text-xs text-[#8D8A82] truncate">{u.address}</p>
                 )}
 
-                <div className="flex items-center justify-between pt-2 border-t border-[#2B2F38]">
+                <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
                   {onOpenLedger && (
                     <button
                       type="button"
@@ -227,7 +222,7 @@ export function ContactsTab({
                         onOpenEditUser(u);
                       }}
                       aria-label={`Edit ${u.name}`}
-                      className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#252931] rounded-lg transition-colors cursor-pointer"
+                      className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#202736] rounded-lg transition-colors cursor-pointer"
                     >
                       <EditIcon className="w-4 h-4" />
                     </button>
@@ -259,7 +254,7 @@ export function ContactsTab({
         <div className="table-scroll">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+              <tr className="bg-[#181D28] text-[#8D8A82] font-medium border-b border-white/[0.08]">
                 <th className="py-3 px-5">Name</th>
                 <th className="py-3 px-4">Role</th>
                 <th className="py-3 px-4">Phone</th>
@@ -267,18 +262,18 @@ export function ContactsTab({
                 <th className="py-3 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
+            <tbody className="divide-y divide-white/[0.07] text-[#B8B5AD]">
               {filtered.length > 0 ? (
                 filtered.map((u) => {
                   const badge = roleBadge[u.role] || {
                     label: u.role,
-                    style: "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]",
+                    style: "bg-[#202736] text-[#B8B5AD] border-white/[0.08]",
                   };
                   return (
                     <tr
                       key={u.id}
                       onClick={() => onOpenLedger && onOpenLedger(u.id)}
-                      className={`hover:bg-[#1E2127] transition-colors ${
+                      className={`hover:bg-[#181D28] transition-colors ${
                         onOpenLedger ? "cursor-pointer" : ""
                       }`}
                     >
@@ -332,7 +327,7 @@ export function ContactsTab({
                               onOpenEditUser(u);
                             }}
                             aria-label={`Edit ${u.name}`}
-                            className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#252931] rounded-lg transition-colors cursor-pointer"
+                            className="p-2 text-[#B8B5AD] hover:text-[#52B79B] hover:bg-[#202736] rounded-lg transition-colors cursor-pointer"
                             title="Edit User"
                           >
                             <EditIcon className="w-4 h-4" />

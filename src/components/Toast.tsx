@@ -68,7 +68,7 @@ function ToastItem({
   return (
     <div
       role="status"
-      className={`pointer-events-auto flex items-start justify-between gap-3 p-3.5 rounded-xl bg-[#16181C] border border-[#2B2F38] shadow-lg transition-[opacity,transform] duration-150 ${accentBar}`}
+      className={`pointer-events-auto flex items-start justify-between gap-3 p-3.5 rounded-xl bg-[#131720] border border-white/[0.08] shadow-lg transition-[opacity,transform] duration-150 ${accentBar}`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
         {icon}
@@ -80,7 +80,7 @@ function ToastItem({
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label="Dismiss notification"
-        className="p-1.5 rounded-md text-[#8D8A82] hover:text-[#F3F2EE] hover:bg-[#252931] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B]"
+        className="p-1.5 rounded-md text-[#8D8A82] hover:text-[#F3F2EE] hover:bg-[#202736] transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B]"
       >
         <CloseIcon className="w-3.5 h-3.5" />
       </button>

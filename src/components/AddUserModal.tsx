@@ -104,12 +104,11 @@ export function AddUserModal({
       isOpen={isOpen}
       onClose={onClose}
       title={editingUser ? "Edit Contact" : "Add New User"}
-      subtitle="Set account role and contact information"
       icon={<UsersIcon className="w-4 h-4" />}
       closeLabel="Close contact modal"
     >
       <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
         {error && (
           <div
             role="alert"
@@ -158,7 +157,7 @@ export function AddUserModal({
                 className={`py-2 px-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                   role === r.id
                     ? "bg-[#172B25] border-[#52B79B] text-[#52B79B]"
-                    : "bg-[#16181C] border-[#2B2F38] text-[#B8B5AD] hover:bg-[#1E2127]"
+                    : "bg-[#131720] border-white/[0.08] text-[#B8B5AD] hover:bg-[#181D28]"
                 }`}
               >
                 {r.label}
@@ -226,7 +225,7 @@ export function AddUserModal({
 
         </div>
 
-        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-[#2B2F38] bg-[#16181C] flex items-center justify-end gap-2">
+        <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-white/[0.07] bg-[#0F131A]/90 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

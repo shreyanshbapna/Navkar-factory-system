@@ -3,7 +3,11 @@
 import React, { useState, useEffect, useRef, useId } from "react";
 import { User, Product, LabourCharge } from "../types";
 import { HammerIcon, AlertCircleIcon, SearchIcon } from "./icons";
-import { getWorkerProductRate, buildWorkerRateLookup } from "../lib/labourRates";
+import {
+  getWorkerProductRate,
+  buildWorkerRateLookup,
+  buildProductRateLookup,
+} from "../lib/labourRates";
 import { isRawMaterialProduct } from "../lib/productUtils";
 import { ModalShell } from "./ModalShell";
 
@@ -33,9 +37,15 @@ export function AddLabourChargeModal({
   initialLabourId?: number;
   initialProductId?: number;
 }) {
-  const labourWorkers = users.filter((u) => u.role === "LABOUR");
+  const labourWorkers = users.filter(
+    (u) =>
+      u.role === "LABOUR" &&
+      (labourCharges.some((c) => c.labourId === u.id) ||
+        (initialLabourId ? u.id === initialLabourId : false))
+  );
   const furnitureProducts = products.filter((p) => !isRawMaterialProduct(p));
   const dbRatesMap = buildWorkerRateLookup(labourCharges);
+  const previousRatesMap = buildProductRateLookup(labourCharges);
 
   const [workDate, setWorkDate] = useState<string>("");
   const [labourId, setLabourId] = useState<number | "">("");
@@ -83,7 +93,12 @@ export function AddLabourChargeModal({
       setIsCraftsmanDropdownOpen(false);
       setIsProductDropdownOpen(false);
 
-      const workers = users.filter((u) => u.role === "LABOUR");
+      const workers = users.filter(
+        (u) =>
+          u.role === "LABOUR" &&
+          (labourCharges.some((c) => c.labourId === u.id) ||
+            (initialLabourId ? u.id === initialLabourId : false))
+      );
       const furniture = products.filter((p) => !isRawMaterialProduct(p));
 
       const targetLabourId =
@@ -104,7 +119,7 @@ export function AddLabourChargeModal({
         products.find((p) => p.id === targetProductId);
       setProductSearch(targetProd ? targetProd.name : "");
     }
-  }, [isOpen, initialLabourId, initialProductId, users, products]);
+  }, [isOpen, initialLabourId, initialProductId, users, products, labourCharges]);
 
   const selectedWorker = users.find((u) => u.id === Number(labourId));
   const selectedProduct = products.find((p) => p.id === Number(productId));
@@ -117,7 +132,8 @@ export function AddLabourChargeModal({
           selectedWorker.name,
           selectedProduct.price || 10000,
           selectedProduct.category || "",
-          dbRatesMap
+          dbRatesMap,
+          previousRatesMap
         )
       : 1200;
 
@@ -194,12 +210,11 @@ export function AddLabourChargeModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Log Built Units"
-      subtitle="Credit craftsman wage and add finished pieces to stock"
       icon={<HammerIcon className="w-4 h-4" />}
       closeLabel="Close build modal"
     >
       <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
         {error && (
           <div
             role="alert"
@@ -280,7 +295,7 @@ export function AddLabourChargeModal({
           </div>
 
           {isCraftsmanDropdownOpen && (
-            <div className="mt-1.5 bg-[#1E2127] rounded-xl border border-[#2B2F38] max-h-40 overflow-y-auto divide-y divide-[#2B2F38]">
+            <div className="mt-1.5 bg-[#181D28] rounded-xl border border-white/[0.08] max-h-40 overflow-y-auto divide-y divide-white/[0.07]">
               {filteredCraftsmen.length > 0 ? (
                 filteredCraftsmen.map((w) => {
                   const isSelected = w.id === labourId;
@@ -296,7 +311,7 @@ export function AddLabourChargeModal({
                       className={`w-full px-3.5 py-2 text-left flex items-center justify-between transition-colors cursor-pointer ${
                         isSelected
                           ? "bg-[#172B25] text-[#52B79B] font-semibold"
-                          : "hover:bg-[#16181C] text-[#F3F2EE]"
+                          : "hover:bg-[#131720] text-[#F3F2EE]"
                       }`}
                     >
                       <div className="min-w-0 pr-2">
@@ -309,7 +324,7 @@ export function AddLabourChargeModal({
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] font-medium text-[#B8B5AD] bg-[#252931] px-2 py-0.5 rounded shrink-0">
+                      <span className="text-[11px] font-medium text-[#B8B5AD] bg-[#202736] px-2 py-0.5 rounded shrink-0">
                         Craftsman
                       </span>
                     </button>
@@ -317,7 +332,9 @@ export function AddLabourChargeModal({
                 })
               ) : (
                 <div className="p-3 text-center text-xs text-[#8D8A82]">
-                  No craftsmen match &ldquo;{craftsmanSearch}&rdquo;.
+                  {craftsmanSearch.trim()
+                    ? `No working craftsmen match "${craftsmanSearch}".`
+                    : "No working craftsmen yet. Add a price list via Create Labour & Price List first."}
                 </div>
               )}
             </div>
@@ -376,10 +393,20 @@ export function AddLabourChargeModal({
           </div>
 
           {isProductDropdownOpen && (
-            <div className="mt-1.5 bg-[#1E2127] rounded-xl border border-[#2B2F38] max-h-44 overflow-y-auto divide-y divide-[#2B2F38]">
+            <div className="mt-1.5 bg-[#181D28] rounded-xl border border-white/[0.08] max-h-44 overflow-y-auto divide-y divide-white/[0.07]">
               {filteredProducts.length > 0 ? (
                 filteredProducts.map((p) => {
                   const isSelected = p.id === productId;
+                  const rowRate = getWorkerProductRate(
+                    selectedWorker?.id ?? 0,
+                    p.id,
+                    selectedWorker?.name ?? "",
+                    p.price || 10000,
+                    p.category || "",
+                    dbRatesMap,
+                    previousRatesMap
+                  );
+
                   return (
                     <button
                       key={p.id}
@@ -392,7 +419,7 @@ export function AddLabourChargeModal({
                       className={`w-full px-3.5 py-2 text-left flex items-center justify-between transition-colors cursor-pointer ${
                         isSelected
                           ? "bg-[#172B25] text-[#52B79B] font-semibold"
-                          : "hover:bg-[#16181C] text-[#F3F2EE]"
+                          : "hover:bg-[#131720] text-[#F3F2EE]"
                       }`}
                     >
                       <div className="min-w-0 pr-2">
@@ -405,8 +432,8 @@ export function AddLabourChargeModal({
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-semibold text-[#B8B5AD] tabular-nums shrink-0">
-                        {formatInr(p.price || 0)}
+                      <span className="text-xs font-semibold text-[#52B79B] tabular-nums shrink-0">
+                        {formatInr(rowRate)} / pc
                       </span>
                     </button>
                   );
@@ -442,23 +469,25 @@ export function AddLabourChargeModal({
           />
         </div>
 
-        {selectedWorker && selectedProduct && units > 0 && (
-          <div className="p-3 bg-[#1E2127] border border-[#2B2F38] rounded-xl text-xs space-y-1">
+        {selectedWorker && selectedProduct && (
+          <div className="p-3 bg-[#181D28] border border-white/[0.08] rounded-xl text-xs space-y-1">
             <div className="flex justify-between text-[#B8B5AD]">
               <span>Piece rate</span>
               <span className="font-medium text-[#F3F2EE] tabular-nums">
                 {formatInr(configuredRate)} / pc
               </span>
             </div>
-            <div className="flex justify-between font-semibold text-[#52B79B] pt-1 border-t border-[#2B2F38]">
-              <span>Total wage to credit</span>
-              <span className="tabular-nums">{formatInr(calculatedTotal)}</span>
-            </div>
+            {units > 0 && (
+              <div className="flex justify-between font-semibold text-[#52B79B] pt-1 border-t border-white/[0.08]">
+                <span>Total wage to credit</span>
+                <span className="tabular-nums">{formatInr(calculatedTotal)}</span>
+              </div>
+            )}
           </div>
         )}
         </div>
 
-        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-t border-[#2B2F38] bg-[#16181C] flex items-center justify-end gap-2">
+        <div className="shrink-0 px-5 sm:px-6 py-3.5 border-t border-white/[0.07] bg-[#0F131A]/90 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

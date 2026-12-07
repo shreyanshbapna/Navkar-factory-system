@@ -92,7 +92,7 @@ export function AuthForm({
   return (
     <form onSubmit={handleSubmit} autoComplete="off" className="p-5 space-y-4">
       <div
-        className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[#1E2127] border border-[#2B2F38]"
+        className="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-[#181D28] border border-white/[0.08]"
         role="tablist"
         aria-label="Authentication mode"
       >
@@ -103,7 +103,7 @@ export function AuthForm({
           onClick={() => handleModeSwitch("login")}
           className={`py-1.5 px-3 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             mode === "login"
-              ? "bg-[#16181C] text-[#F3F2EE] border border-[#2B2F38]"
+              ? "bg-[#131720] text-[#F3F2EE] border border-white/[0.08]"
               : "text-[#8D8A82] hover:text-[#F3F2EE]"
           }`}
         >
@@ -116,7 +116,7 @@ export function AuthForm({
           onClick={() => handleModeSwitch("register")}
           className={`py-1.5 px-3 rounded-md text-xs font-medium transition-colors cursor-pointer ${
             mode === "register"
-              ? "bg-[#16181C] text-[#F3F2EE] border border-[#2B2F38]"
+              ? "bg-[#131720] text-[#F3F2EE] border border-white/[0.08]"
               : "text-[#8D8A82] hover:text-[#F3F2EE]"
           }`}
         >

@@ -7,6 +7,7 @@ import {
   cleanPaymentNote,
   isExpensePayment,
   parseExpensePayment,
+  isRawMaterialUsagePayment,
 } from "../lib/paymentUtils";
 import { SearchIcon, CreditCardIcon, UsersIcon, PlusIcon } from "./icons";
 
@@ -66,7 +67,9 @@ export function KhatabookTab({
     return true;
   });
 
-  const khataPayments = payments.filter((p) => !isExpensePayment(p.note));
+  const khataPayments = payments.filter(
+    (p) => !isExpensePayment(p.note) && !isRawMaterialUsagePayment(p.note)
+  );
 
   const expenses = payments
     .filter((p) => isExpensePayment(p.note))
@@ -111,15 +114,10 @@ export function KhatabookTab({
   return (
     <div className="space-y-5 md:flex-1 md:min-h-0 flex flex-col">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
-            Khatabook &amp; Cashflow
-          </h1>
-          <p className="text-sm text-[#8D8A82] mt-1">
-            Outstanding receivables, craftsman wages payable, and payment receipts.
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F2EE]">
+          Khatabook &amp; Cashflow
+        </h1>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           <button
@@ -152,7 +150,7 @@ export function KhatabookTab({
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
             activeSubTab === "parties"
               ? "bg-[#2B6E5C] text-white"
-              : "bg-[#16181C] text-[#B8B5AD] border border-[#2B2F38] hover:bg-[#252931]"
+              : "bg-[#131720] text-[#B8B5AD] border border-white/[0.08] hover:bg-[#202736]"
           }`}
         >
           <UsersIcon className="w-3.5 h-3.5" />
@@ -167,7 +165,7 @@ export function KhatabookTab({
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
             activeSubTab === "transactions"
               ? "bg-[#2B6E5C] text-white"
-              : "bg-[#16181C] text-[#B8B5AD] border border-[#2B2F38] hover:bg-[#252931]"
+              : "bg-[#131720] text-[#B8B5AD] border border-white/[0.08] hover:bg-[#202736]"
           }`}
         >
           <CreditCardIcon className="w-3.5 h-3.5" />
@@ -182,7 +180,7 @@ export function KhatabookTab({
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] ${
             activeSubTab === "expenditure"
               ? "bg-[#2B6E5C] text-white"
-              : "bg-[#16181C] text-[#B8B5AD] border border-[#2B2F38] hover:bg-[#252931]"
+              : "bg-[#131720] text-[#B8B5AD] border border-white/[0.08] hover:bg-[#202736]"
           }`}
         >
           <PlusIcon className="w-3.5 h-3.5" />
@@ -193,7 +191,7 @@ export function KhatabookTab({
       {/* Sub-view 1: Party Accounts */}
       {activeSubTab === "parties" && (
         <div className="surface-card overflow-hidden flex flex-col min-h-0 md:min-h-[260px]">
-          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+          <div className="p-4 border-b border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter parties">
               {[
                 { id: "ALL", label: `All (${users.length})` },
@@ -208,7 +206,7 @@ export function KhatabookTab({
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     partyFilter === tab.id
                       ? "bg-[#2B6E5C] text-white"
-                      : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] border border-[#2B2F38]"
+                      : "bg-[#181D28] text-[#B8B5AD] hover:text-[#F3F2EE] border border-white/[0.08]"
                   }`}
                 >
                   {tab.label}
@@ -236,13 +234,13 @@ export function KhatabookTab({
           <div className="table-scroll">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+                <tr className="bg-[#181D28] text-[#8D8A82] font-medium border-b border-white/[0.08]">
                   <th className="py-3 px-5">Party</th>
                   <th className="py-3 px-4 hidden sm:table-cell">Account Type</th>
                   <th className="py-3 px-5 text-right">Balance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
+              <tbody className="divide-y divide-white/[0.07] text-[#B8B5AD]">
                 {filteredParties.length > 0 ? (
                   filteredParties.map((u, index) => {
                     const isLabour = u.role === "LABOUR";
@@ -252,7 +250,7 @@ export function KhatabookTab({
                       <tr
                         key={u.id}
                         onClick={() => onOpenLedger(u.id)}
-                        className="hover:bg-[#1E2127] transition-colors cursor-pointer group"
+                        className="hover:bg-[#181D28] transition-colors cursor-pointer group"
                       >
                         <td className="py-3.5 px-5">
                           <button
@@ -263,7 +261,7 @@ export function KhatabookTab({
                             }}
                             className="flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#52B79B] rounded-md"
                           >
-                            <span className="w-7 h-7 rounded-md flex items-center justify-center font-semibold text-xs text-[#8D8A82] bg-[#252931] shrink-0 tabular-nums">
+                            <span className="w-7 h-7 rounded-md flex items-center justify-center font-semibold text-xs text-[#8D8A82] bg-[#202736] shrink-0 tabular-nums">
                               {index + 1}
                             </span>
                             <span className="min-w-0">
@@ -284,7 +282,7 @@ export function KhatabookTab({
                                 ? "bg-[#172B25] text-[#52B79B] border-[#2B4F45]"
                                 : u.role === "SHOPKEEPER"
                                 ? "bg-[#2B2113] text-[#FBBF24] border-[#5C411A]"
-                                : "bg-[#252931] text-[#B8B5AD] border-[#2B2F38]"
+                                : "bg-[#202736] text-[#B8B5AD] border-white/[0.08]"
                             }`}
                           >
                             {u.role === "RETAILER"
@@ -339,7 +337,7 @@ export function KhatabookTab({
       {/* Sub-view 2: Transactions Log */}
       {activeSubTab === "transactions" && (
         <div className="surface-card overflow-hidden flex flex-col min-h-0 md:min-h-[260px]">
-          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+          <div className="p-4 border-b border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter payments by method">
               {["ALL", "UPI", "CASH", "CARD", "CHEQUE"].map((m) => (
                 <button
@@ -350,7 +348,7 @@ export function KhatabookTab({
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     methodFilter === m
                       ? "bg-[#2B6E5C] text-white"
-                      : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] border border-[#2B2F38]"
+                      : "bg-[#181D28] text-[#B8B5AD] hover:text-[#F3F2EE] border border-white/[0.08]"
                   }`}
                 >
                   {m}
@@ -378,7 +376,7 @@ export function KhatabookTab({
           <div className="table-scroll">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+                <tr className="bg-[#181D28] text-[#8D8A82] font-medium border-b border-white/[0.08]">
                   <th className="py-3 px-5">Receipt</th>
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Party</th>
@@ -386,15 +384,15 @@ export function KhatabookTab({
                   <th className="py-3 px-5 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
+              <tbody className="divide-y divide-white/[0.07] text-[#B8B5AD]">
                 {filteredTransactions.length > 0 ? (
                   filteredTransactions.map((tx: PaymentWithType) => {
                     const isGiven = isPaymentGiven(tx.note, tx.user?.role, tx.type);
 
                     return (
-                      <tr key={tx.id} className="hover:bg-[#1E2127] transition-colors">
+                      <tr key={tx.id} className="hover:bg-[#181D28] transition-colors">
                         <td className="py-3.5 px-5">
-                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md font-semibold text-xs text-[#8D8A82] bg-[#252931] tabular-nums">
+                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md font-semibold text-xs text-[#8D8A82] bg-[#202736] tabular-nums">
                             #{tx.id}
                           </span>
                         </td>
@@ -414,7 +412,7 @@ export function KhatabookTab({
                           )}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#252931] text-[#B8B5AD]">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#202736] text-[#B8B5AD]">
                             {tx.method}
                           </span>
                         </td>
@@ -445,7 +443,7 @@ export function KhatabookTab({
       {/* Sub-view 3: Expenditure */}
       {activeSubTab === "expenditure" && (
         <div className="surface-card overflow-hidden flex flex-col min-h-0 md:min-h-[260px]">
-          <div className="p-4 border-b border-[#2B2F38] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+          <div className="p-4 border-b border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter expenditure by payment method">
               {["ALL", "UPI", "CASH", "CARD", "CHEQUE"].map((m) => (
                 <button
@@ -456,7 +454,7 @@ export function KhatabookTab({
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     expenseMethodFilter === m
                       ? "bg-[#2B6E5C] text-white"
-                      : "bg-[#1E2127] text-[#B8B5AD] hover:text-[#F3F2EE] border border-[#2B2F38]"
+                      : "bg-[#181D28] text-[#B8B5AD] hover:text-[#F3F2EE] border border-white/[0.08]"
                   }`}
                 >
                   {m}
@@ -499,7 +497,7 @@ export function KhatabookTab({
           <div className="table-scroll">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-[#1E2127] text-[#8D8A82] font-medium border-b border-[#2B2F38]">
+                <tr className="bg-[#181D28] text-[#8D8A82] font-medium border-b border-white/[0.08]">
                   <th className="py-3 px-5">Date</th>
                   <th className="py-3 px-4">Expenditure Detail</th>
                   <th className="py-3 px-4">Type</th>
@@ -508,10 +506,10 @@ export function KhatabookTab({
                   <th className="py-3 px-5 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2B2F38] text-[#B8B5AD]">
+              <tbody className="divide-y divide-white/[0.07] text-[#B8B5AD]">
                 {filteredExpenses.length > 0 ? (
                   filteredExpenses.map((exp) => (
-                    <tr key={exp.id} className="hover:bg-[#1E2127] transition-colors">
+                    <tr key={exp.id} className="hover:bg-[#181D28] transition-colors">
                       <td className="py-3.5 px-5 whitespace-nowrap text-[#F3F2EE] tabular-nums">
                         {new Intl.DateTimeFormat("en-IN", {
                           day: "numeric",
@@ -538,7 +536,7 @@ export function KhatabookTab({
                       </td>
 
                       <td className="py-3.5 px-4 hidden sm:table-cell whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#252931] text-[#B8B5AD]">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#202736] text-[#B8B5AD]">
                           {exp.method}
                         </span>
                       </td>

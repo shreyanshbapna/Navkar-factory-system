@@ -3,6 +3,7 @@ import { db } from "../../../src/prisma/db";
 import { requireAuth, getWorkspaceOwnerId } from "../../../src/lib/auth";
 import { withDbRetry } from "../../../src/lib/dbRetry";
 import { isRawMaterialProduct } from "../../../src/lib/productUtils";
+import { isRateSheetCharge } from "../../../src/lib/labourRates";
 
 // GET /api/product - Get products scoped to the authenticated person's workspace
 export async function GET(req: NextRequest) {
@@ -106,9 +107,9 @@ export async function POST(req: NextRequest) {
       typeof price === "number" && price >= 0 ? Math.round(price) : 0;
 
     const finalCategory =
-      productType === "RAW_MATERIAL"
-        ? category?.trim() || "Raw Material"
-        : category?.trim() || "Furniture";
+      productType === "RAW_MATERIAL" || isRawMaterialProduct({ category })
+        ? "Raw Material"
+        : "Furniture";
 
     const result = await db.orm.public.Product.create({
       ownerId,
@@ -187,7 +188,9 @@ export async function PUT(req: NextRequest) {
     }
 
     if (category !== undefined) {
-      updatePayload.category = category?.trim() || null;
+      updatePayload.category = isRawMaterialProduct({ category })
+        ? "Raw Material"
+        : "Furniture";
     }
 
     if (price !== undefined) {
@@ -280,17 +283,26 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    if (product.orderItems.length > 0 || product.labourCharges.length > 0) {
+    const nonRateSheetCharges = product.labourCharges.filter(
+      (c) => !isRateSheetCharge(c)
+    );
+
+    if (product.orderItems.length > 0 || nonRateSheetCharges.length > 0) {
       return NextResponse.json(
         {
           message:
-            "Cannot delete product with existing orders or labour charges. Consider setting its stock to 0 instead.",
+            "Cannot delete product with existing customer orders or logged production work.",
         },
         { status: 400 }
       );
     }
 
-    await db.orm.public.Product.where({ id }).delete();
+    await db.transaction(async (tx) => {
+      for (const rateRow of product.labourCharges) {
+        await tx.orm.public.LabourCharge.where({ id: rateRow.id }).delete();
+      }
+      await tx.orm.public.Product.where({ id }).delete();
+    });
 
     return NextResponse.json({
       message: "Product deleted successfully",
