@@ -510,8 +510,13 @@ export default function Home() {
           {activeTab === "orders" && (
             <OrdersTab
               orders={orders}
+              products={products}
               onOpenCreateOrder={() => setIsCreateOrderOpen(true)}
               onOpenInvoice={(order) => setInvoiceOrder(order)}
+              onOpenBuildProduct={(productId) => {
+                setLabourModalDefaults({ productId });
+                setIsAddLabourChargeOpen(true);
+              }}
             />
           )}
 

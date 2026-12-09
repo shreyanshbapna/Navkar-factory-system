@@ -183,17 +183,11 @@ export async function POST(req: NextRequest) {
         throw new HttpError(404, "Customer not found in this workspace");
       }
 
-      // Verify stock availability within current workspace
-      for (const [productId, qty] of aggregatedQty) {
+      // Verify all requested products exist within current workspace
+      for (const [productId] of aggregatedQty) {
         const product = await tx.orm.public.Product.where({ id: productId, ownerId }).first();
         if (!product) {
           throw new HttpError(404, `Product ID ${productId} not found`);
-        }
-        if (product.quantity < qty) {
-          throw new HttpError(
-            400,
-            `Insufficient stock for '${product.name}'. Available: ${product.quantity}, Requested: ${qty}`
-          );
         }
       }
 

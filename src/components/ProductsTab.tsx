@@ -247,15 +247,20 @@ export function ProductsTab({
 
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         <span
-                          className={`font-semibold text-sm tabular-nums ${isZero
+                          className={`font-semibold text-sm tabular-nums block ${isZero
                             ? "text-[#F87171]"
                             : isLow
                               ? "text-[#FBBF24]"
                               : "text-[#52B79B]"
                             }`}
                         >
-                          {p.quantity.toLocaleString("en-IN")} units
+                          {Math.max(0, p.quantity).toLocaleString("en-IN")} units
                         </span>
+                        {p.quantity < 0 && (
+                          <span className="text-[11px] font-medium text-[#FBBF24] tabular-nums block mt-0.5">
+                            {Math.abs(p.quantity)} to build
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );

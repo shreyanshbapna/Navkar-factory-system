@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef, useId } from "react";
 import Image from "next/image";
 import { User, Product } from "../types";
+import { isRawMaterialProduct } from "../lib/productUtils";
 import {
   CloseIcon,
   TrashIcon,
@@ -183,6 +184,7 @@ export function CreateOrderModal({
   const matchedProductsToAdd = useMemo(() => {
     const q = productAddSearch.trim().toLowerCase();
     return products.filter((p) => {
+      if (isRawMaterialProduct(p)) return false;
       const matchCat =
         selectedCategoryFilter === "ALL" || p.category === selectedCategoryFilter;
       const matchQ =
@@ -197,9 +199,10 @@ export function CreateOrderModal({
     const q = inPlaceSearch.trim().toLowerCase();
     return products.filter(
       (p) =>
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        (p.category && p.category.toLowerCase().includes(q))
+        !isRawMaterialProduct(p) &&
+        (!q ||
+          p.name.toLowerCase().includes(q) ||
+          (p.category && p.category.toLowerCase().includes(q)))
     );
   }, [products, inPlaceSearch]);
 
@@ -248,18 +251,13 @@ export function CreateOrderModal({
   };
 
   const handleAddProductDirectly = (product: Product) => {
-    if (product.quantity <= 0) return;
-
     const existingIdx = items.findIndex((i) => i.productId === product.id);
     if (existingIdx >= 0) {
-      const currentQty = items[existingIdx].quantity;
-      if (currentQty < product.quantity) {
-        setItems((prev) =>
-          prev.map((item, idx) =>
-            idx === existingIdx ? { ...item, quantity: item.quantity + 1 } : item
-          )
-        );
-      }
+      setItems((prev) =>
+        prev.map((item, idx) =>
+          idx === existingIdx ? { ...item, quantity: item.quantity + 1 } : item
+        )
+      );
     } else {
       setItems((prev) => [
         ...prev,
@@ -297,8 +295,8 @@ export function CreateOrderModal({
     setInPlaceSearch("");
   };
 
-  const handleQuantityChange = (index: number, newQty: number, maxStock: number) => {
-    const bounded = Math.max(1, Math.min(newQty, maxStock > 0 ? maxStock : 1));
+  const handleQuantityChange = (index: number, newQty: number) => {
+    const bounded = Math.max(1, Math.round(newQty) || 1);
     setItems((prev) =>
       prev.map((item, i) => (i === index ? { ...item, quantity: bounded } : item))
     );
@@ -324,10 +322,8 @@ export function CreateOrderModal({
         setError("One of the selected products is invalid.");
         return;
       }
-      if (item.quantity > prod.quantity) {
-        setError(
-          `Insufficient stock for '${prod.name}'. Available: ${prod.quantity}, requested: ${item.quantity}.`
-        );
+      if (item.quantity <= 0) {
+        setError(`Quantity for '${prod.name}' must be at least 1.`);
         return;
       }
     }
@@ -365,12 +361,6 @@ export function CreateOrderModal({
       }
       if (item.quantity <= 0) {
         setError(`Quantity for '${prod.name}' must be at least 1.`);
-        return;
-      }
-      if (prod.quantity < item.quantity) {
-        setError(
-          `Insufficient stock for '${prod.name}'. Available: ${prod.quantity}, requested: ${item.quantity}.`
-        );
         return;
       }
     }
@@ -578,13 +568,8 @@ export function CreateOrderModal({
                             <button
                               key={p.id}
                               type="button"
-                              disabled={isOutOfStock}
-                              onClick={() => !isOutOfStock && handleAddProductDirectly(p)}
-                              className={`w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-3 transition-colors ${
-                                isOutOfStock
-                                  ? "opacity-45 cursor-not-allowed bg-[#181D28]"
-                                  : "hover:bg-[#181D28] cursor-pointer group"
-                              }`}
+                              onClick={() => handleAddProductDirectly(p)}
+                              className="w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-3 transition-colors hover:bg-[#181D28] cursor-pointer group"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <ProductThumbnail
@@ -612,14 +597,14 @@ export function CreateOrderModal({
                                     <span
                                       className={`text-[11px] font-medium tabular-nums ${
                                         isOutOfStock
-                                          ? "text-[#F87171]"
+                                          ? "text-[#FBBF24]"
                                           : p.quantity <= 5
                                           ? "text-[#FBBF24]"
                                           : "text-[#52B79B]"
                                       }`}
                                     >
                                       {isOutOfStock
-                                        ? "Out of stock"
+                                        ? "Out of stock · Build to order"
                                         : `${p.quantity} in stock`}
                                     </span>
                                   </div>
@@ -630,12 +615,8 @@ export function CreateOrderModal({
                                 <span className="font-semibold text-xs text-[#F3F2EE] block tabular-nums">
                                   {formatInr(p.price || 0)}
                                 </span>
-                                <span
-                                  className={`text-[11px] font-medium ${
-                                    isOutOfStock ? "text-[#F87171]" : "text-[#52B79B]"
-                                  }`}
-                                >
-                                  {isOutOfStock ? "Unavailable" : "+ Add Piece"}
+                                <span className="text-[11px] font-medium text-[#52B79B]">
+                                  + Add Piece
                                 </span>
                               </div>
                             </button>
@@ -701,14 +682,18 @@ export function CreateOrderModal({
                               )}
                               <span
                                 className={`font-medium tabular-nums ${
-                                  stock <= 0
-                                    ? "text-[#F87171]"
+                                  item.quantity > Math.max(0, stock)
+                                    ? "text-[#FBBF24]"
                                     : stock <= 5
                                     ? "text-[#FBBF24]"
                                     : "text-[#52B79B]"
                                 }`}
                               >
-                                {stock <= 0 ? "Out of stock" : `${stock} in warehouse`}
+                                {stock <= 0
+                                  ? `Out of stock · ${item.quantity} to build`
+                                  : item.quantity > stock
+                                  ? `${stock} in stock · ${item.quantity - stock} to build`
+                                  : `${stock} in warehouse`}
                               </span>
                               <span className="text-[#52B79B] font-medium group-hover:underline">
                                 Change piece
@@ -727,7 +712,7 @@ export function CreateOrderModal({
                                 type="button"
                                 aria-label="Decrease quantity"
                                 onClick={() =>
-                                  handleQuantityChange(idx, item.quantity - 1, stock)
+                                  handleQuantityChange(idx, item.quantity - 1)
                                 }
                                 className="px-2.5 py-1 text-xs font-semibold text-[#B8B5AD] hover:bg-[#202736] cursor-pointer"
                               >
@@ -737,10 +722,9 @@ export function CreateOrderModal({
                                 type="number"
                                 aria-label={`Quantity for ${prod?.name || "item"}`}
                                 min="1"
-                                max={stock > 0 ? stock : 1}
                                 value={item.quantity}
                                 onChange={(e) =>
-                                  handleQuantityChange(idx, Number(e.target.value), stock)
+                                  handleQuantityChange(idx, Number(e.target.value))
                                 }
                                 className="w-10 text-center text-xs font-semibold bg-[#131720] text-[#F3F2EE] py-1 tabular-nums focus-visible:outline-2 focus-visible:outline-[#52B79B] focus-visible:outline-offset-[-2px]"
                               />
@@ -748,7 +732,7 @@ export function CreateOrderModal({
                                 type="button"
                                 aria-label="Increase quantity"
                                 onClick={() =>
-                                  handleQuantityChange(idx, item.quantity + 1, stock)
+                                  handleQuantityChange(idx, item.quantity + 1)
                                 }
                                 className="px-2.5 py-1 text-xs font-semibold text-[#B8B5AD] hover:bg-[#202736] cursor-pointer"
                               >
@@ -1410,13 +1394,8 @@ export function CreateOrderModal({
               <button
                 key={p.id}
                 type="button"
-                disabled={isOutOfStock}
-                onClick={() => !isOutOfStock && handleSwapProductInPlace(p)}
-                className={`w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-3 transition-colors ${
-                  isOutOfStock
-                    ? "opacity-45 cursor-not-allowed bg-[#181D28]"
-                    : "hover:bg-[#181D28] cursor-pointer group"
-                }`}
+                onClick={() => handleSwapProductInPlace(p)}
+                className="w-full text-left p-2.5 rounded-lg flex items-center justify-between gap-3 transition-colors hover:bg-[#181D28] cursor-pointer group"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <ProductThumbnail src={p.imageUrl} alt={p.name} size="w-10 h-10" />
@@ -1431,13 +1410,13 @@ export function CreateOrderModal({
                       <span
                         className={`font-medium tabular-nums ${
                           isOutOfStock
-                            ? "text-[#F87171]"
+                            ? "text-[#FBBF24]"
                             : p.quantity <= 5
                             ? "text-[#FBBF24]"
                             : "text-[#52B79B]"
                         }`}
                       >
-                        {isOutOfStock ? "Out of stock" : `${p.quantity} in stock`}
+                        {isOutOfStock ? "Out of stock · Build to order" : `${p.quantity} in stock`}
                       </span>
                     </div>
                   </div>
@@ -1447,12 +1426,8 @@ export function CreateOrderModal({
                   <span className="font-semibold text-xs sm:text-sm text-[#F3F2EE] block tabular-nums">
                     {formatInr(p.price || 0)}
                   </span>
-                  <span
-                    className={`text-[11px] font-medium ${
-                      isOutOfStock ? "text-[#F87171]" : "text-[#52B79B]"
-                    }`}
-                  >
-                    {isOutOfStock ? "Unavailable" : "Swap"}
+                  <span className="text-[11px] font-medium text-[#52B79B]">
+                    Swap
                   </span>
                 </div>
               </button>
